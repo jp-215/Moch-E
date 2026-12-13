@@ -49,10 +49,11 @@ cd cloud && cdk deploy -c env=dev --all --require-approval never
 pnpm --filter @moch-e/web dev             # app at http://localhost:5173
 ```
 
-Dev sign-ins: pm@/dev@/biz@example.com — passwords in `.env.dev-credentials.json`
-(gitignored; reset via `aws cognito-idp admin-set-user-password`). API tokens for
-curl: `python scripts/get_token.py --email ... --password ...` (raw ID token in
-the Authorization header, **no Bearer prefix**).
+Dev sign-ins: pm@/dev@/biz@example.com. Passwords are NOT stored in the repo —
+set/reset one when needed:
+`aws cognito-idp admin-set-user-password --user-pool-id us-east-1_KG3R2uCl7 --username pm@example.com --password '<new>' --permanent`
+API tokens for curl: `python scripts/get_token.py --email ... --password ...`
+(raw ID token in the Authorization header, **no Bearer prefix**).
 
 ## Dev environment (AWS account 190035265265, us-east-1)
 
@@ -62,6 +63,17 @@ the Authorization header, **no Bearer prefix**).
 - Tables moche-dev-{projects,requirements,devtasks,activities,statusreports,sources}
 - Seeded demo project CP2 = 01M9Q68WB6BWFRT76XT9W4ED6W (seed.py refuses to re-run)
 - GitHub webhook secret: Secrets Manager `moche-dev-github`
+
+## UI/UX direction (owner request, 2026-12-13 — not yet implemented)
+
+The owner wants ONE simple UI/UX shared by all roles instead of many pages:
+a single **bento-box dashboard** (card grid on one screen) that surfaces each
+role's §10 content as tiles — e.g. portfolio/health RAG, requirements inbox,
+board snapshot, pending actions, reports, epic status — with role/permissions
+deciding which tiles render and what actions they expose. Keep the existing
+typed SDK calls, guards, and per-role data scoping; collapse the navigation,
+not the rules. The current multi-page views in `frontend/web/src/pages/` are
+the building blocks to fold into tiles. Treat this as the next frontend task.
 
 ## Hard rules (from the brief — do not relax)
 
