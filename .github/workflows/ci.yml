@@ -57,8 +57,13 @@ jobs:
           node-version: "22"
           cache: pnpm
       - run: pnpm install
+      - name: SDK matches the OpenAPI spec
+        run: |
+          pnpm --filter @moch-e/sdk generate
+          git diff --exit-code packages/sdk/src/schema.d.ts
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm --filter @moch-e/web build
 
   # Deploy job (merge to main -> ECR push, cdk deploy dev, Railway, smoke tests)
   # arrives with Phase 1, authenticated via GitHub OIDC - no long-lived keys.

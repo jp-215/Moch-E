@@ -25,7 +25,16 @@ aws_env = cdk.Environment(region=cfg.region)
 
 data = DataStack(app, f"moche-{cfg.name}-data", cfg=cfg, env=aws_env)
 identity = IdentityStack(app, f"moche-{cfg.name}-identity", cfg=cfg, env=aws_env)
-api = ApiStack(app, f"moche-{cfg.name}-api", cfg=cfg, env=aws_env)
+api = ApiStack(
+    app,
+    f"moche-{cfg.name}-api",
+    cfg=cfg,
+    user_pool=identity.user_pool,
+    tables=dict(data.tables),
+    data_key=data.kms_key,
+    activities_append_only_policy=data.activities_append_only_policy,
+    env=aws_env,
+)
 edge = EdgeStack(app, f"moche-{cfg.name}-edge", cfg=cfg, env=aws_env)
 observability = ObservabilityStack(app, f"moche-{cfg.name}-observability", cfg=cfg, env=aws_env)
 

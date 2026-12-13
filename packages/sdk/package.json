@@ -2,6 +2,22 @@
   "name": "@moch-e/sdk",
   "version": "0.1.0",
   "private": true,
-  "description": "TypeScript client generated from openapi/moch-e.yaml (generation wired in Phase 1)",
-  "type": "module"
+  "description": "TypeScript client generated from openapi/moch-e.yaml",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../openapi/moch-e.yaml -o src/schema.d.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.13.4"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.4.4",
+    "typescript": "^5.7.2"
+  }
 }

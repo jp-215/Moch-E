@@ -5,7 +5,7 @@ description = "pm-api Lambda: /me, /projects/*, /pm/*, /business/*"
 requires-python = ">=3.12"
 dependencies = [
     "moche-common",
-    "aws-lambda-powertools>=3.2",
+    "aws-lambda-powertools[tracer]>=3.2",
 ]
 
 [tool.uv.sources]
