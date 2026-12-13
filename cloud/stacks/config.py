@@ -15,6 +15,8 @@ class EnvConfig:
     deletion_protection: bool
     mfa_required: bool
     log_retention_days: int
+    # The Amplify Hosting origin allowed by CORS (ADR-0005).
+    web_origin: str = "https://main.d1s8mwrg6xwasw.amplifyapp.com"
 
 
 _ENVS: dict[str, EnvConfig] = {

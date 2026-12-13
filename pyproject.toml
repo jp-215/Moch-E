@@ -10,11 +10,11 @@ package = false
 
 [tool.uv.workspace]
 members = [
-    "services/common",
-    "services/pm_api",
-    "services/dev_api",
-    "services/event_processor",
-    "infra",
+    "backend/common",
+    "backend/lambdas/pm_api",
+    "backend/lambdas/dev_api",
+    "backend/lambdas/event_processor",
+    "cloud",
 ]
 
 [dependency-groups]
@@ -31,7 +31,7 @@ dev = [
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["services", "infra", "scripts"]
+src = ["backend", "cloud", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
@@ -39,12 +39,17 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["services", "infra/stacks", "infra/app.py", "scripts"]
-mypy_path = ["services/common/src", "services/pm_api/src", "services/dev_api/src", "services/event_processor/src"]
+files = ["backend", "cloud/stacks", "cloud/app.py", "scripts"]
+mypy_path = [
+    "backend/common/src",
+    "backend/lambdas/pm_api/src",
+    "backend/lambdas/dev_api/src",
+    "backend/lambdas/event_processor/src",
+]
 
 [[tool.mypy.overrides]]
 module = ["moto.*", "pycognito.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["services", "infra/tests"]
+testpaths = ["backend", "cloud/tests"]

@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  packages/sdk:
+  frontend/sdk:
     dependencies:
       openapi-fetch:
         specifier: ^0.13.4
@@ -21,11 +21,11 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
-  web:
+  frontend/web:
     dependencies:
       '@moch-e/sdk':
         specifier: workspace:*
-        version: link:../packages/sdk
+        version: link:../sdk
       '@tanstack/react-query':
         specifier: ^5.62.0
         version: 5.108.7(@types/react@18.3.32)(react@18.3.1)

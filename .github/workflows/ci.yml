@@ -38,7 +38,7 @@ jobs:
       - run: uv sync
       - run: npm install -g aws-cdk
       - name: Synth dev, staging, prod
-        working-directory: infra
+        working-directory: cloud
         run: |
           for env in dev staging prod; do
             cdk synth -c env=$env --quiet
@@ -58,7 +58,7 @@ jobs:
       - name: SDK matches the OpenAPI spec
         run: |
           pnpm --filter @moch-e/sdk generate
-          git diff --exit-code packages/sdk/src/schema.d.ts
+          git diff --exit-code frontend/sdk/src/schema.d.ts
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm --filter @moch-e/web build
@@ -84,7 +84,7 @@ jobs:
       - run: uv sync
       - run: npm install -g aws-cdk
       - name: cdk deploy dev
-        working-directory: infra
+        working-directory: cloud
         run: cdk deploy -c env=dev --all --require-approval never
       # Railway frontend deploy + Playwright smoke run once a Railway
       # service/token exists (RAILWAY_TOKEN secret) — see the runbook.

@@ -56,12 +56,14 @@ uv run python scripts/get_token.py --email pm@example.com --password ...  # smok
 
 ## Frontend
 
-Local: `pnpm --filter @moch-e/web dev` → http://localhost:5173 (dev config is
-committed in `web/public/config.js`). Container: build from repo root with
-`docker build -f web/Dockerfile .`; runtime env vars: `API_BASE_URL`,
-`COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, optional `MESH_ENABLED`,
-`MESH_URL`. Railway: one service per env from `web/Dockerfile` with those
-variables (token not yet configured — see phase summary).
+Hosted on **AWS Amplify Hosting** (ADR-0005): app `d1s8mwrg6xwasw`,
+URL https://main.d1s8mwrg6xwasw.amplifyapp.com. Every push to `main` builds
+via the root `amplify.yml` (artifacts `web/dist`); re-run a build with
+`aws amplify start-job --app-id d1s8mwrg6xwasw --branch-name main --job-type RELEASE`.
+Local: `pnpm --filter @moch-e/web dev` → http://localhost:5173. Runtime
+config is `web/public/config.js` (public dev values, committed). The
+Docker/nginx packaging in `web/Dockerfile` remains for container hosting if
+ever needed.
 
 ## Common incidents
 

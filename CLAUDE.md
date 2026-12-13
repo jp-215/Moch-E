@@ -3,7 +3,7 @@
 Moch-E is a project-management PaaS that mimics a project manager: it ingests
 sources of truth (GitHub events, meeting notes, emails, verbal validations),
 discovers delays/risks/governance gaps, and aggregates them into role-based
-views and status reports. **`Moch-E Build Prompt.md` is the source of truth**
+views and status reports. **`docs/Moch-E Build Prompt.md` is the source of truth**
 for all product behavior (the .drawio diagram is secondary; its telemetry and
 AdoptionMetrics boxes are out of scope). Visibility and governance outrank
 everything else in trade-offs.
@@ -14,24 +14,28 @@ Phases 0–7 of §14 are built, tested, and deployed to `dev`. Summaries:
 `docs/phase-0-summary.md`, `docs/phase-1-summary.md`, `docs/phase-2-7-summary.md`.
 Operations: `docs/runbook.md`. Decisions: `docs/adr/`.
 
-Open items: custom domain (ADR-0004), Railway hosting (container is ready;
-needs the owner's Railway login), Playwright smoke in CI, staging/prod
-tag-release pipeline, local AWS creds are still the root account (replace
-with IAM), CI deploy job's OIDC handshake (fix pushed, last run unverified).
+Open items: Playwright smoke in CI, staging/prod tag-release pipeline, local
+AWS creds are still the root account (replace with IAM), CI deploy job's
+OIDC handshake (fix pushed, last run unverified). No custom domain by owner
+decision (ADR-0004). Frontend is on Amplify Hosting (ADR-0005):
+https://main.d1s8mwrg6xwasw.amplifyapp.com — push to main auto-builds via
+amplify.yml; the API rate limiter is a REGIONAL WAF on the dev stage.
 
 ## Layout
 
 ```
-/web                  React 18 + Vite + TS strict + Tailwind v4 SPA (all §10 views)
-/packages/sdk         typed client generated from openapi/moch-e.yaml
-/openapi/moch-e.yaml  API contract — regenerate SDK after editing (CI enforces)
-/services/common      ALL business rules live here as pure code + repositories
-/services/pm_api      /me /projects/* /pm/* /business/* (Powertools Routers)
-/services/dev_api     /dev/*
-/services/event_processor  SQS consumer: GitHub webhooks (HMAC first), daily digest
-/infra                CDK v2 Python; stacks: data, identity, api, edge, observability, cicd
-/scripts              seed_users.py, seed.py (§15 demo data, one-shot), get_token.py
+/frontend/web            React 18 + Vite + TS strict + Tailwind v4 SPA (all §10 views)
+/frontend/sdk            typed client generated from backend/openapi/moch-e.yaml
+/frontend/amplify.yml    Amplify Hosting build spec (also stored on the app)
+/backend/openapi/moch-e.yaml  API contract — regenerate SDK after editing (CI enforces)
+/backend/common          ALL business rules live here as pure code + repositories
+/backend/lambdas/pm_api  /me /projects/* /pm/* /business/* (Powertools Routers)
+/backend/lambdas/dev_api /dev/*
+/backend/lambdas/event_processor  SQS consumer: GitHub webhooks (HMAC first), daily digest
+/cloud                   CDK v2 Python; stacks: data, identity, api, edge, observability, cicd
+/scripts                 seed_users.py, seed.py (§15 demo data, one-shot), get_token.py
 ```
+Each area has its own README (frontend/, frontend/web/src/, backend/, cloud/).
 
 ## Commands
 
@@ -40,8 +44,8 @@ uv sync --all-packages && source .venv/bin/activate   # NOT plain `uv sync`
 ruff check . && ruff format --check . && mypy && pytest   # 115 tests, keep green
 pnpm install && pnpm typecheck && pnpm --filter @moch-e/web build
 pnpm --filter @moch-e/sdk generate        # after any openapi change
-cd infra && cdk synth -c env=dev --quiet  # env ∈ dev|staging|prod
-cd infra && cdk deploy -c env=dev --all --require-approval never
+cd cloud && cdk synth -c env=dev --quiet  # env ∈ dev|staging|prod
+cd cloud && cdk deploy -c env=dev --all --require-approval never
 pnpm --filter @moch-e/web dev             # app at http://localhost:5173
 ```
 
@@ -65,7 +69,7 @@ the Authorization header, **no Bearer prefix**).
   (`moche_common.txn`); Activities are append-only (IAM Deny on update/delete).
 - Optimistic locking everywhere: writes take `expectedVersion`, mismatch → 409
   problem+json listing `allowedTransitions`.
-- Business rules are pure code in `services/common/rules_*.py` with every
+- Business rules are pure code in `backend/common/.../rules_*.py` with every
   allowed AND refused case unit-tested; handlers only orchestrate.
 - Permissions checked twice: API GW Cognito authorizer + per-action matrix
   (`permissions.py`, §4). UI hiding is convenience, never the boundary.
@@ -84,7 +88,7 @@ the Authorization header, **no Bearer prefix**).
 - Requirement/task keys come from atomic counters on the project META item;
   create routes retry past taken keys (seeded CP2-R4/R5 are hardcoded).
 - Tests live per-package with moto fixtures; the full §15 demo flow is
-  `services/pm_api/tests/test_scenario.py` — extend it when flows change.
+  `backend/lambdas/pm_api/tests/test_scenario.py` — extend it when flows change.
 - Lambda images build from the **repo root** context (workspace dep on common);
   `.dockerignore` + asset excludes keep CDK hashes stable.
 - Powertools Router: get request ids from `raw_event` (typed stubs lack

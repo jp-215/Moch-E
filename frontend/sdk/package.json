@@ -10,7 +10,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "generate": "openapi-typescript ../../openapi/moch-e.yaml -o src/schema.d.ts",
+    "generate": "openapi-typescript ../../backend/openapi/moch-e.yaml -o src/schema.d.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
