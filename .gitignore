@@ -23,6 +23,7 @@ build/
 # env / secrets — never commit
 .env
 .env.*
+.env.dev-credentials.json
 
 # misc
 .DS_Store

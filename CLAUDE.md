@@ -49,8 +49,8 @@ cd cloud && cdk deploy -c env=dev --all --require-approval never
 pnpm --filter @moch-e/web dev             # app at http://localhost:5173
 ```
 
-Dev sign-ins: pm@/dev@/biz@example.com. Passwords are NOT stored in the repo —
-set/reset one when needed:
+Dev sign-ins: pm@/dev@/biz@example.com — passwords in `.env.dev-credentials.json`
+(local-only, gitignored, never committed). If the file is missing, reset a password:
 `aws cognito-idp admin-set-user-password --user-pool-id us-east-1_KG3R2uCl7 --username pm@example.com --password '<new>' --permanent`
 API tokens for curl: `python scripts/get_token.py --email ... --password ...`
 (raw ID token in the Authorization header, **no Bearer prefix**).
