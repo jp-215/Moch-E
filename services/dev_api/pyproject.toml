@@ -1,0 +1,19 @@
+[project]
+name = "moche-dev-api"
+version = "0.1.0"
+description = "dev-api Lambda: /dev/*"
+requires-python = ">=3.12"
+dependencies = [
+    "moche-common",
+    "aws-lambda-powertools>=3.2",
+]
+
+[tool.uv.sources]
+moche-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/moche_dev_api"]

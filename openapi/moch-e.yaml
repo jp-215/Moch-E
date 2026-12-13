@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: Moch-E API
+  version: 0.1.0
+  description: >
+    API contract for Moch-E (source of truth, §9 of the build brief).
+    Phase 0 ships only the skeleton: auth scheme, problem+json errors, and
+    a /me stub. Routes are filled in from Phase 1 onward.
+servers:
+  - url: https://api.{domain}
+    variables:
+      domain:
+        default: example.com
+        description: Set per environment (Phase 7 wires the real domain).
+security:
+  - cognitoAuthorizer: []
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Profile, groups and projects of the caller
+      tags: [shared]
+      responses:
+        "200":
+          description: The caller's profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+components:
+  securitySchemes:
+    cognitoAuthorizer:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: >
+        Cognito ID token. The REST API Cognito authorizer expects the raw
+        token without a Bearer prefix (confirm in Phase 1; keep the SDK in
+        sync).
+  schemas:
+    Problem:
+      type: object
+      description: RFC 7807 problem details (application/problem+json).
+      properties:
+        type:
+          type: string
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+      required: [title, status]
+    Me:
+      type: object
+      properties:
+        userId:
+          type: string
+        email:
+          type: string
+          format: email
+        groups:
+          type: array
+          items:
+            type: string
+            enum: [PM, DEVELOPER, BUSINESS]
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              projectId:
+                type: string
+              name:
+                type: string
+              projectRole:
+                type: string
+            required: [projectId, name, projectRole]
+      required: [userId, email, groups, projects]
+  responses:
+    Unauthorized:
+      description: Not authenticated.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

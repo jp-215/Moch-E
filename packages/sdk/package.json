@@ -1,0 +1,7 @@
+{
+  "name": "@moch-e/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript client generated from openapi/moch-e.yaml (generation wired in Phase 1)",
+  "type": "module"
+}

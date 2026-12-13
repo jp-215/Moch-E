@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  # id-token: write   # enable when the OIDC deploy role exists (Phase 1+)
+
+jobs:
+  python:
+    name: Python lint, typecheck, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+
+  cdk-synth:
+    name: CDK synth (all envs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: npm install -g aws-cdk
+      - name: Synth dev, staging, prod
+        working-directory: infra
+        run: |
+          for env in dev staging prod; do
+            cdk synth -c env=$env --quiet
+          done
+
+  typescript:
+    name: TypeScript lint + typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install
+      - run: pnpm lint
+      - run: pnpm typecheck
+
+  # Deploy job (merge to main -> ECR push, cdk deploy dev, Railway, smoke tests)
+  # arrives with Phase 1, authenticated via GitHub OIDC - no long-lived keys.

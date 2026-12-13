@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+coverage/
+.coverage
+
+# cdk
+cdk.out/
+infra/cdk.context.json
+
+# builds
+dist/
+build/
+*.tsbuildinfo
+
+# env / secrets — never commit
+.env
+.env.*
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*

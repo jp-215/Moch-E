@@ -1,0 +1,49 @@
+[project]
+name = "moch-e"
+version = "0.1.0"
+description = "Moch-E monorepo workspace root"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+    "services/common",
+    "services/pm_api",
+    "services/dev_api",
+    "services/event_processor",
+    "infra",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "moto[dynamodb]>=5.0",
+    "boto3>=1.35",
+    "boto3-stubs[dynamodb,cognito-idp]>=1.35",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["services", "infra", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["services", "infra/stacks", "infra/app.py", "scripts"]
+mypy_path = ["services/common/src", "services/pm_api/src", "services/dev_api/src", "services/event_processor/src"]
+
+[[tool.mypy.overrides]]
+module = ["moto.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["services", "infra/tests"]

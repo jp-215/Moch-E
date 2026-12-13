@@ -1,0 +1,16 @@
+[project]
+name = "moche-common"
+version = "0.1.0"
+description = "Shared models, constants, and rules for Moch-E services"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.9",
+    "aws-lambda-powertools>=3.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/moche_common"]

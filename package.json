@@ -1,0 +1,11 @@
+{
+  "name": "moch-e",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test"
+  },
+  "packageManager": "pnpm@9.15.9"
+}
