@@ -1,8 +1,10 @@
 # ADR-0004: CloudFront + WAF without a custom domain for now
 
-- **Status:** Accepted
+- **Status:** Accepted — confirmed by the product owner on 2026-12-13:
+  no custom domain will be used; the default AWS domains are final
+  (CloudFront for the API edge, amplifyapp.com for the frontend).
 - **Date:** 2026-12-13
-- **Deciders:** lead engineer (product owner to supply a domain)
+- **Deciders:** product owner, lead engineer
 
 ## Context
 

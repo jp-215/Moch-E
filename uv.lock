@@ -904,7 +904,7 @@ dev = [
 [[package]]
 name = "moche-common"
 version = "0.1.0"
-source = { editable = "services/common" }
+source = { editable = "backend/common" }
 dependencies = [
     { name = "aws-lambda-powertools" },
     { name = "boto3" },
@@ -923,7 +923,7 @@ requires-dist = [
 [[package]]
 name = "moche-dev-api"
 version = "0.1.0"
-source = { editable = "services/dev_api" }
+source = { editable = "backend/lambdas/dev_api" }
 dependencies = [
     { name = "aws-lambda-powertools", extra = ["tracer"] },
     { name = "moche-common" },
@@ -932,13 +932,13 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "aws-lambda-powertools", extras = ["tracer"], specifier = ">=3.2" },
-    { name = "moche-common", editable = "services/common" },
+    { name = "moche-common", editable = "backend/common" },
 ]
 
 [[package]]
 name = "moche-event-processor"
 version = "0.1.0"
-source = { editable = "services/event_processor" }
+source = { editable = "backend/lambdas/event_processor" }
 dependencies = [
     { name = "aws-lambda-powertools", extra = ["tracer"] },
     { name = "moche-common" },
@@ -947,13 +947,13 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "aws-lambda-powertools", extras = ["tracer"], specifier = ">=3.2" },
-    { name = "moche-common", editable = "services/common" },
+    { name = "moche-common", editable = "backend/common" },
 ]
 
 [[package]]
 name = "moche-infra"
 version = "0.1.0"
-source = { virtual = "infra" }
+source = { virtual = "cloud" }
 dependencies = [
     { name = "aws-cdk-lib" },
     { name = "constructs" },
@@ -968,7 +968,7 @@ requires-dist = [
 [[package]]
 name = "moche-pm-api"
 version = "0.1.0"
-source = { editable = "services/pm_api" }
+source = { editable = "backend/lambdas/pm_api" }
 dependencies = [
     { name = "aws-lambda-powertools", extra = ["tracer"] },
     { name = "moche-common" },
@@ -977,7 +977,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "aws-lambda-powertools", extras = ["tracer"], specifier = ">=3.2" },
-    { name = "moche-common", editable = "services/common" },
+    { name = "moche-common", editable = "backend/common" },
 ]
 
 [[package]]

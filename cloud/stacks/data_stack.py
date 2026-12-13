@@ -4,7 +4,7 @@ append-only IAM policy (§5.1).
 Every table: single-table-style generic PK/SK strings, on-demand capacity,
 PITR, CMK encryption, RemovalPolicy.RETAIN. Deletion protection follows the
 environment (staging/prod only). GSIs use generic GSInPK/GSInSK attributes;
-the repositories in services/common own the key formats.
+the repositories in backend/common own the key formats.
 """
 
 from dataclasses import dataclass, field

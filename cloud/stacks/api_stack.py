@@ -20,6 +20,7 @@ from aws_cdk import aws_logs as logs
 from aws_cdk import aws_scheduler as scheduler
 from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_sqs as sqs
+from aws_cdk import aws_wafv2 as wafv2
 from constructs import Construct
 
 from stacks.config import EnvConfig
@@ -32,11 +33,10 @@ ASSET_EXCLUDES = [
     ".venv",
     "node_modules",
     "cdk.out",
-    "web",
-    "packages",
+    "frontend",
     "docs",
     "scripts",
-    "infra",
+    "cloud",
     "**/__pycache__",
     "**/.pytest_cache",
     "**/.mypy_cache",
@@ -64,6 +64,10 @@ class ApiStack(cdk.Stack):
             if cfg.log_retention_days <= 30
             else logs.RetentionDays.ONE_YEAR
         )
+
+        # Frontend hosting (ADR-0005): the owner's repo-connected Amplify
+        # Hosting app serves the SPA; its origin feeds CORS below.
+        web_origin = cfg.web_origin
 
         def make_fn(
             name: str, dockerfile: str, env: dict[str, str], timeout_seconds: int = 15
@@ -99,11 +103,12 @@ class ApiStack(cdk.Stack):
 
         self.pm_fn = make_fn(
             "pm-api",
-            "services/pm_api/Dockerfile",
+            "backend/lambdas/pm_api/Dockerfile",
             {
                 "POWERTOOLS_SERVICE_NAME": "pm-api",
                 **{f"{k.upper()}_TABLE": t.table_name for k, t in tables.items()},
                 "USER_POOL_ID": user_pool.user_pool_id,
+                "CORS_EXTRA_ORIGINS": web_origin,
             },
         )
         for name in ("projects", "requirements", "devtasks", "sources", "statusreports"):
@@ -126,10 +131,11 @@ class ApiStack(cdk.Stack):
 
         self.dev_fn = make_fn(
             "dev-api",
-            "services/dev_api/Dockerfile",
+            "backend/lambdas/dev_api/Dockerfile",
             {
                 "POWERTOOLS_SERVICE_NAME": "dev-api",
                 **{f"{k.upper()}_TABLE": t.table_name for k, t in tables.items()},
+                "CORS_EXTRA_ORIGINS": web_origin,
             },
         )
         tables["projects"].grant_read_data(self.dev_fn)
@@ -186,7 +192,7 @@ class ApiStack(cdk.Stack):
 
         self.event_fn = make_fn(
             "event-processor",
-            "services/event_processor/Dockerfile",
+            "backend/lambdas/event_processor/Dockerfile",
             {
                 "POWERTOOLS_SERVICE_NAME": "event-processor",
                 **{f"{k.upper()}_TABLE": t.table_name for k, t in tables.items()},
@@ -261,7 +267,7 @@ class ApiStack(cdk.Stack):
                 throttling_burst_limit=100,
             ),
             default_cors_preflight_options=apigw.CorsOptions(
-                allow_origins=["http://localhost:5173"],
+                allow_origins=["http://localhost:5173", web_origin],
                 allow_headers=["Authorization", "Content-Type"],
                 allow_methods=apigw.Cors.ALL_METHODS,
             ),
@@ -330,6 +336,50 @@ class ApiStack(cdk.Stack):
             method_responses=[apigw.MethodResponse(status_code="200")],
         )
 
+        # Rate limiter on the API itself (owner request): a REGIONAL WAF
+        # rate-based rule bound to the stage, so the limit holds even for
+        # callers that bypass CloudFront and hit execute-api directly.
+        api_waf = wafv2.CfnWebACL(
+            self,
+            "ApiRateLimiter",
+            name=f"moche-{cfg.name}-api-rate-limit",
+            scope="REGIONAL",
+            default_action=wafv2.CfnWebACL.DefaultActionProperty(allow={}),
+            visibility_config=wafv2.CfnWebACL.VisibilityConfigProperty(
+                cloud_watch_metrics_enabled=True,
+                metric_name=f"moche-{cfg.name}-api-rate-limit",
+                sampled_requests_enabled=True,
+            ),
+            rules=[
+                wafv2.CfnWebACL.RuleProperty(
+                    name="PerIpRateLimit",
+                    priority=1,
+                    action=wafv2.CfnWebACL.RuleActionProperty(block={}),
+                    statement=wafv2.CfnWebACL.StatementProperty(
+                        rate_based_statement=wafv2.CfnWebACL.RateBasedStatementProperty(
+                            aggregate_key_type="IP",
+                            limit=1000,  # per 5 minutes
+                        )
+                    ),
+                    visibility_config=wafv2.CfnWebACL.VisibilityConfigProperty(
+                        cloud_watch_metrics_enabled=True,
+                        metric_name="PerIpRateLimit",
+                        sampled_requests_enabled=True,
+                    ),
+                )
+            ],
+        )
+        wafv2.CfnWebACLAssociation(
+            self,
+            "ApiRateLimiterAssociation",
+            resource_arn=(
+                f"arn:aws:apigateway:{self.region}::/restapis/"
+                f"{self.api.rest_api_id}/stages/{cfg.name}"
+            ),
+            web_acl_arn=api_waf.attr_arn,
+        )
+
         cdk.CfnOutput(self, "ApiUrl", value=self.api.url)
+        cdk.CfnOutput(self, "WebUrl", value=web_origin)
         cdk.CfnOutput(self, "IngestUrl", value=f"{self.api.url}ingest/github")
         cdk.CfnOutput(self, "GithubSecretArn", value=self.github_secret.secret_arn)

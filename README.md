@@ -1,65 +1,59 @@
 # Moch-E
 
-A project-management platform-as-a-service that does the job of a project manager: it
-**ingests** sources of truth (GitHub events, meeting notes, emails, verbal validations),
-**discovers** delays, risks, and governance gaps, and **aggregates** everything into
-role-based views and status reports for the development team and the business.
+A project-management platform-as-a-service that does the job of a project
+manager: it **ingests** sources of truth (GitHub events, meeting notes,
+emails, verbal validations), **discovers** delays, risks, and governance
+gaps, and **aggregates** everything into role-based views and status reports
+for the development team and the business.
 
-Source of truth for requirements: [`Moch-E Build Prompt.md`](./Moch-E%20Build%20Prompt.md).
-Architecture diagram: `Moch-E AWS Architecture.drawio`.
+Product requirements: [`docs/Moch-E Build Prompt.md`](docs/Moch-E%20Build%20Prompt.md)
+(the source of truth). Architecture diagram: `docs/Moch-E AWS Architecture.drawio`.
 
-## Repository layout
+## Repository map
 
-```
-/web                  React + TypeScript SPA (Vite) — placeholder until Phase 1
-/packages/sdk         generated TypeScript SDK — placeholder until Phase 1
-/openapi/moch-e.yaml  OpenAPI 3.1 API contract (source of truth for the API)
-/services
-  /common             shared Pydantic models, constants, rules
-  /pm_api             pm-api Lambda
-  /dev_api            dev-api Lambda
-  /event_processor    event-processor Lambda
-/infra                AWS CDK v2 app (Python)
-/scripts              seed data and local helpers
-/docs/adr             architecture decision records
-```
+| Directory | What lives there | Its own guide |
+|---|---|---|
+| [`frontend/`](frontend/) | React SPA (`web/`), generated TypeScript SDK (`sdk/`), Amplify Hosting build spec | [`frontend/README.md`](frontend/README.md) |
+| [`backend/`](backend/) | The three Lambdas (`lambdas/`), the shared rules/domain library (`common/`), the OpenAPI contract (`openapi/`) | [`backend/README.md`](backend/README.md) |
+| [`cloud/`](cloud/) | AWS CDK v2 app — every AWS resource as code | [`cloud/README.md`](cloud/README.md) |
+| [`docs/`](docs/) | Product brief, ADRs, runbook, phase summaries | `docs/runbook.md`, `docs/adr/` |
+| [`scripts/`](scripts/) | Dev-only seeds and helpers (`seed_users.py`, `seed.py`, `get_token.py`) | header comments |
 
-## Toolchain
+Cross-cutting roots: `pnpm-workspace.yaml` + `package.json` (TypeScript
+workspaces), `pyproject.toml` + `uv.lock` (Python workspace),
+`.github/workflows/ci.yml` (CI/CD), `CLAUDE.md` (AI-assistant onboarding).
 
-- **Python 3.12** managed with [uv](https://docs.astral.sh/uv/) (one workspace: `services/*` + `infra`)
-- **TypeScript** with pnpm workspaces (`web`, `packages/*`)
-- **AWS CDK v2** (Python) — stacks per environment: `identity`, `data`, `api`, `edge`, `observability`
-- Region `us-east-1`; every resource tagged `project=moch-e`, `env=<env>`
-
-## Getting started
+## Quick start
 
 ```bash
-uv sync                               # Python deps for services + infra
-uv run ruff check . && uv run mypy    # lint + typecheck
-uv run pytest                         # unit tests (incl. CDK assertions)
+# Python (backend + cloud)
+uv sync --all-packages && source .venv/bin/activate
+ruff check . && mypy && pytest            # 115 tests
 
-cd infra
-uv run cdk synth -c env=dev           # synthesize
-uv run cdk deploy -c env=dev --all    # deploy to dev
+# TypeScript (frontend)
+pnpm install && pnpm typecheck
+pnpm --filter @moch-e/web dev             # http://localhost:5173
+
+# AWS (cloud)
+cd cloud && cdk synth -c env=dev --quiet
 ```
 
-Seed the dev Cognito users (after the identity stack is deployed):
+Dev sign-ins and environment URLs: see `docs/runbook.md`.
 
-```bash
-uv run python scripts/seed_users.py --env dev
+## How the pieces talk
+
 ```
-
-## Environments
-
-`dev`, `staging`, `prod` — separate CDK stack sets in one account (see ADR-0002).
-DynamoDB tables keep `RemovalPolicy.RETAIN` everywhere; deletion protection is on in
-staging and prod. MFA (TOTP) is optional in dev and required in prod.
+Browser → frontend/web (Amplify Hosting / Railway)
+   │  Amplify Auth ──► Cognito (cloud: identity stack)
+   │  frontend/sdk ──► API Gateway (cloud: api stack, WAF rate-limited)
+   │                      ├── backend/lambdas/pm_api      /me /projects /pm /business
+   │                      └── backend/lambdas/dev_api     /dev
+GitHub webhooks ──► /ingest/github → SQS → backend/lambdas/event_processor
+EventBridge (daily) ─────────────────► SQS ┘
+All Lambdas ──► DynamoDB (cloud: data stack) — rules in backend/common
+```
 
 ## Build phases
 
-Phases 0–7 are defined in §14 of the build brief. Each phase ends deployed to `dev`
-with tests passing and a written summary (see `docs/phase-*-summary.md`).
-Current status: **Phases 0–7 built** — governance core, development tracking,
-GitHub ingestion, business visibility & reports, chat shell, and edge/hardening.
-Open items: custom domain (ADR-0004), Railway hosting token, staging/prod release
-pipeline on version tags. Operations: `docs/runbook.md`.
+Phases 0–7 of the brief are complete and deployed to `dev`
+(`docs/phase-*-summary.md`). Open items are tracked in `CLAUDE.md`.

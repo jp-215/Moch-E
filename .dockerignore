@@ -2,10 +2,10 @@
 .venv
 node_modules
 cdk.out
-web
-packages
+frontend/web/node_modules
+frontend/sdk/node_modules
 docs
-infra
+cloud
 scripts
 **/__pycache__
 **/.pytest_cache
