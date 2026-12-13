@@ -1,0 +1,95 @@
+# CLAUDE.md — Moch-E
+
+Moch-E is a project-management PaaS that mimics a project manager: it ingests
+sources of truth (GitHub events, meeting notes, emails, verbal validations),
+discovers delays/risks/governance gaps, and aggregates them into role-based
+views and status reports. **`Moch-E Build Prompt.md` is the source of truth**
+for all product behavior (the .drawio diagram is secondary; its telemetry and
+AdoptionMetrics boxes are out of scope). Visibility and governance outrank
+everything else in trade-offs.
+
+## Status
+
+Phases 0–7 of §14 are built, tested, and deployed to `dev`. Summaries:
+`docs/phase-0-summary.md`, `docs/phase-1-summary.md`, `docs/phase-2-7-summary.md`.
+Operations: `docs/runbook.md`. Decisions: `docs/adr/`.
+
+Open items: custom domain (ADR-0004), Railway hosting (container is ready;
+needs the owner's Railway login), Playwright smoke in CI, staging/prod
+tag-release pipeline, local AWS creds are still the root account (replace
+with IAM), CI deploy job's OIDC handshake (fix pushed, last run unverified).
+
+## Layout
+
+```
+/web                  React 18 + Vite + TS strict + Tailwind v4 SPA (all §10 views)
+/packages/sdk         typed client generated from openapi/moch-e.yaml
+/openapi/moch-e.yaml  API contract — regenerate SDK after editing (CI enforces)
+/services/common      ALL business rules live here as pure code + repositories
+/services/pm_api      /me /projects/* /pm/* /business/* (Powertools Routers)
+/services/dev_api     /dev/*
+/services/event_processor  SQS consumer: GitHub webhooks (HMAC first), daily digest
+/infra                CDK v2 Python; stacks: data, identity, api, edge, observability, cicd
+/scripts              seed_users.py, seed.py (§15 demo data, one-shot), get_token.py
+```
+
+## Commands
+
+```bash
+uv sync --all-packages && source .venv/bin/activate   # NOT plain `uv sync`
+ruff check . && ruff format --check . && mypy && pytest   # 115 tests, keep green
+pnpm install && pnpm typecheck && pnpm --filter @moch-e/web build
+pnpm --filter @moch-e/sdk generate        # after any openapi change
+cd infra && cdk synth -c env=dev --quiet  # env ∈ dev|staging|prod
+cd infra && cdk deploy -c env=dev --all --require-approval never
+pnpm --filter @moch-e/web dev             # app at http://localhost:5173
+```
+
+Dev sign-ins: pm@/dev@/biz@example.com — passwords in `.env.dev-credentials.json`
+(gitignored; reset via `aws cognito-idp admin-set-user-password`). API tokens for
+curl: `python scripts/get_token.py --email ... --password ...` (raw ID token in
+the Authorization header, **no Bearer prefix**).
+
+## Dev environment (AWS account 190035265265, us-east-1)
+
+- API: https://juf43d89rj.execute-api.us-east-1.amazonaws.com/dev/
+- Edge (CloudFront+WAF): dxuh1woz208um.cloudfront.net
+- Cognito pool us-east-1_KG3R2uCl7, SPA client sjgu8eeuq0msv2odn9i7k6auq
+- Tables moche-dev-{projects,requirements,devtasks,activities,statusreports,sources}
+- Seeded demo project CP2 = 01M9Q68WB6BWFRT76XT9W4ED6W (seed.py refuses to re-run)
+- GitHub webhook secret: Secrets Manager `moche-dev-github`
+
+## Hard rules (from the brief — do not relax)
+
+- Every state change writes its Activity **in the same TransactWriteItems**
+  (`moche_common.txn`); Activities are append-only (IAM Deny on update/delete).
+- Optimistic locking everywhere: writes take `expectedVersion`, mismatch → 409
+  problem+json listing `allowedTransitions`.
+- Business rules are pure code in `services/common/rules_*.py` with every
+  allowed AND refused case unit-tested; handlers only orchestrate.
+- Permissions checked twice: API GW Cognito authorizer + per-action matrix
+  (`permissions.py`, §4). UI hiding is convenience, never the boundary.
+- The browser never touches AWS data services; no Bedrock/LLM calls inside AWS
+  (mesh is an external placeholder — StubMeshClient + ADR-0003).
+- Never change DynamoDB key schemas once data exists; never touch prod without
+  asking; record judgment calls as ADRs in docs/adr/.
+
+## Conventions & gotchas
+
+- Python 3.12, uv workspace; mypy strict; ruff line length 100.
+- DynamoDB: single-table-ish generic PK/SK + GSInPK/GSInSK per §8; repos pass
+  **plain Python dicts** to `resource.meta.client.transact_write_items` (the
+  resource client serializes — pre-serializing breaks it). Decimals leak into
+  JSON as strings; coerce ints at the view layer when it matters.
+- Requirement/task keys come from atomic counters on the project META item;
+  create routes retry past taken keys (seeded CP2-R4/R5 are hardcoded).
+- Tests live per-package with moto fixtures; the full §15 demo flow is
+  `services/pm_api/tests/test_scenario.py` — extend it when flows change.
+- Lambda images build from the **repo root** context (workspace dep on common);
+  `.dockerignore` + asset excludes keep CDK hashes stable.
+- Powertools Router: get request ids from `raw_event` (typed stubs lack
+  `request_context`); routes may return `(body, status)` tuples.
+- CI needs `uv sync --all-packages`; pnpm/action-setup must NOT pin a version
+  (reads `packageManager` from package.json).
+- Work on `main` was for the initial build only — future fixes/chores go on
+  branches per the owner's instruction.
