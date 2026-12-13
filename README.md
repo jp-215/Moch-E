@@ -58,5 +58,8 @@ staging and prod. MFA (TOTP) is optional in dev and required in prod.
 ## Build phases
 
 Phases 0–7 are defined in §14 of the build brief. Each phase ends deployed to `dev`
-with tests passing and a written summary. Current status: **Phase 0 + data backbone**
-(monorepo, CDK stacks, DynamoDB tables, Cognito user pool).
+with tests passing and a written summary (see `docs/phase-*-summary.md`).
+Current status: **Phases 0–7 built** — governance core, development tracking,
+GitHub ingestion, business visibility & reports, chat shell, and edge/hardening.
+Open items: custom domain (ADR-0004), Railway hosting token, staging/prod release
+pipeline on version tags. Operations: `docs/runbook.md`.

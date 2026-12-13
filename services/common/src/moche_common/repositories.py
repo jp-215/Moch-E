@@ -1,15 +1,20 @@
-"""DynamoDB repositories. Phase 1: Projects (memberships + lookups).
+"""Projects repository: projects, key locks, members, epics, counters (§8).
 
-Every mutation that matters writes its Activity in the same
-`TransactWriteItems` (§5.1) — if the activity write fails, the change fails.
+Every mutation writes its Activity in the same `TransactWriteItems` (§5.1).
 """
 
 from typing import TYPE_CHECKING, Any
 
-from botocore.exceptions import ClientError
+from ulid import ULID
 
+from moche_common import txn
 from moche_common.activities import new_activity_item
-from moche_common.constants import ActivityType, ActorType, Role
+from moche_common.constants import (
+    DEFAULT_HEALTH_THRESHOLDS,
+    ActivityType,
+    ActorType,
+    Role,
+)
 from moche_common.models import utc_now_iso
 from moche_common.problems import ProblemError
 
@@ -17,11 +22,15 @@ if TYPE_CHECKING:
     from mypy_boto3_dynamodb.service_resource import DynamoDBServiceResource
 
 
-def _transaction_cancelled_on_condition(error: ClientError) -> bool:
-    if error.response.get("Error", {}).get("Code") != "TransactionCanceledException":
-        return False
-    reasons = error.response.get("CancellationReasons", [])
-    return any(r.get("Code") == "ConditionalCheckFailed" for r in reasons)
+def audited(actor_id: str, ts: str | None = None) -> dict[str, Any]:
+    now = ts or utc_now_iso()
+    return {
+        "version": 1,
+        "createdAt": now,
+        "createdBy": actor_id,
+        "updatedAt": now,
+        "updatedBy": actor_id,
+    }
 
 
 class ProjectsRepository:
@@ -36,9 +45,126 @@ class ProjectsRepository:
         self._projects_table = projects_table
         self._activities_table = activities_table
 
+    # ------------------------------------------------------------- projects
+
+    def create_project(
+        self,
+        *,
+        name: str,
+        key: str,
+        description: str,
+        timezone: str,
+        creator_id: str,
+        creator_email: str,
+        creator_name: str,
+        request_id: str | None,
+    ) -> dict[str, Any]:
+        project_id = str(ULID())
+        meta: dict[str, Any] = {
+            "PK": f"PROJECT#{project_id}",
+            "SK": "META",
+            "projectId": project_id,
+            "name": name,
+            "key": key,
+            "description": description,
+            "timezone": timezone or "America/Los_Angeles",
+            "healthThresholds": dict(DEFAULT_HEALTH_THRESHOLDS),
+            "taskCounter": 0,
+            "reqCounter": 0,
+            **audited(creator_id),
+        }
+        key_lock = {"PK": f"PROJECTKEY#{key}", "SK": "META", "projectId": project_id}
+        member = {
+            "PK": f"PROJECT#{project_id}",
+            "SK": f"MEMBER#{creator_id}",
+            "GSI1PK": f"USER#{creator_id}",
+            "GSI1SK": f"PROJECT#{project_id}",
+            "userId": creator_id,
+            "email": creator_email,
+            "name": creator_name,
+            "projectRole": Role.PM.value,
+            "invitedBy": creator_id,
+            **audited(creator_id),
+        }
+        activity = new_activity_item(
+            project_id=project_id,
+            activity_type=ActivityType.PROJECT_CREATED,
+            actor_id=creator_id,
+            actor_role=Role.PM,
+            actor_type=ActorType.USER,
+            entity_type="PROJECT",
+            entity_id=project_id,
+            summary=f"Created project {name} ({key}).",
+            after={"name": name, "key": key},
+            request_id=request_id,
+        )
+        txn.run(
+            self._db,
+            [
+                txn.put_new(self._projects_table, meta),
+                txn.put_new(self._projects_table, key_lock),
+                txn.put_new(self._projects_table, member),
+                txn.put_new(self._activities_table, activity),
+            ],
+            conflict=ProblemError(409, f"The project key {key!r} is already taken."),
+        )
+        return meta
+
+    def update_project(
+        self,
+        project_id: str,
+        sets: dict[str, Any],
+        *,
+        expected_version: int,
+        actor_id: str,
+        actor_role: Role,
+        before: dict[str, Any],
+        request_id: str | None,
+    ) -> None:
+        activity = new_activity_item(
+            project_id=project_id,
+            activity_type=ActivityType.PROJECT_UPDATED,
+            actor_id=actor_id,
+            actor_role=actor_role,
+            actor_type=ActorType.USER,
+            entity_type="PROJECT",
+            entity_id=project_id,
+            summary="Updated project settings.",
+            before=before,
+            after=sets,
+            request_id=request_id,
+        )
+        txn.run(
+            self._db,
+            [
+                txn.update_versioned(
+                    self._projects_table,
+                    {"PK": f"PROJECT#{project_id}", "SK": "META"},
+                    sets,
+                    expected_version=expected_version,
+                    updated_by=actor_id,
+                ),
+                txn.put_new(self._activities_table, activity),
+            ],
+        )
+
     def get_project(self, project_id: str) -> dict[str, Any] | None:
         response = self._projects.get_item(Key={"PK": f"PROJECT#{project_id}", "SK": "META"})
         return response.get("Item")
+
+    def next_counter(self, project_id: str, counter: str) -> int:
+        """Atomically increment taskCounter/reqCounter and return the value."""
+        response = self._projects.update_item(
+            Key={"PK": f"PROJECT#{project_id}", "SK": "META"},
+            UpdateExpression="ADD #c :one",
+            ExpressionAttributeNames={"#c": counter},
+            ExpressionAttributeValues={":one": 1},
+            ConditionExpression="attribute_exists(SK)",
+            ReturnValues="UPDATED_NEW",
+        )
+        return int(response["Attributes"][counter])  # type: ignore[arg-type]
+
+    # -------------------------------------------------------------- members
 
     def get_member(self, project_id: str, user_id: str) -> dict[str, Any] | None:
         response = self._projects.get_item(
@@ -46,8 +172,14 @@ class ProjectsRepository:
         )
         return response.get("Item")
 
+    def list_members(self, project_id: str) -> list[dict[str, Any]]:
+        response = self._projects.query(
+            KeyConditionExpression="PK = :pk AND begins_with(SK, :sk)",
+            ExpressionAttributeValues={":pk": f"PROJECT#{project_id}", ":sk": "MEMBER#"},
+        )
+        return list(response.get("Items", []))
+
     def list_projects_for_user(self, user_id: str) -> list[dict[str, Any]]:
-        """GSI1 (USER#<userId> / PROJECT#<projectId>) lists a user's projects."""
         memberships: list[dict[str, Any]] = []
         kwargs: dict[str, Any] = {
             "IndexName": "GSI1",
@@ -69,6 +201,7 @@ class ProjectsRepository:
                 {
                     "projectId": project_id,
                     "name": meta.get("name", project_id) if meta else project_id,
+                    "key": meta.get("key", "") if meta else "",
                     "projectRole": member.get("projectRole", ""),
                 }
             )
@@ -86,8 +219,6 @@ class ProjectsRepository:
         invited_by_role: Role,
         request_id: str | None,
     ) -> dict[str, Any]:
-        """Membership + `member.invited` activity in one transaction."""
-        ts = utc_now_iso()
         member: dict[str, Any] = {
             "PK": f"PROJECT#{project_id}",
             "SK": f"MEMBER#{user_id}",
@@ -98,11 +229,7 @@ class ProjectsRepository:
             "name": name,
             "projectRole": project_role.value,
             "invitedBy": invited_by_id,
-            "version": 1,
-            "createdAt": ts,
-            "createdBy": invited_by_id,
-            "updatedAt": ts,
-            "updatedBy": invited_by_id,
+            **audited(invited_by_id),
         }
         activity = new_activity_item(
             project_id=project_id,
@@ -116,29 +243,14 @@ class ProjectsRepository:
             after={"email": email, "projectRole": project_role.value},
             request_id=request_id,
         )
-        try:
-            self._db.meta.client.transact_write_items(
-                TransactItems=[
-                    {
-                        "Put": {
-                            "TableName": self._projects_table,
-                            "Item": member,
-                            "ConditionExpression": "attribute_not_exists(SK)",
-                        }
-                    },
-                    {
-                        "Put": {
-                            "TableName": self._activities_table,
-                            "Item": activity,
-                            "ConditionExpression": "attribute_not_exists(SK)",
-                        }
-                    },
-                ]
-            )
-        except ClientError as error:
-            if _transaction_cancelled_on_condition(error):
-                raise ProblemError(409, f"{email} is already a member of this project.") from error
-            raise
+        txn.run(
+            self._db,
+            [
+                txn.put_new(self._projects_table, member),
+                txn.put_new(self._activities_table, activity),
+            ],
+            conflict=ProblemError(409, f"{email} is already a member of this project."),
+        )
         return member
 
     def remove_member(
@@ -150,7 +262,6 @@ class ProjectsRepository:
         removed_by_role: Role,
         request_id: str | None,
     ) -> None:
-        """Membership delete + `member.removed` activity in one transaction."""
         existing = self.get_member(project_id, user_id)
         if existing is None:
             raise ProblemError(404, "That user is not a member of this project.")
@@ -169,26 +280,111 @@ class ProjectsRepository:
             },
             request_id=request_id,
         )
-        try:
-            self._db.meta.client.transact_write_items(
-                TransactItems=[
-                    {
-                        "Delete": {
-                            "TableName": self._projects_table,
-                            "Key": {"PK": f"PROJECT#{project_id}", "SK": f"MEMBER#{user_id}"},
-                            "ConditionExpression": "attribute_exists(SK)",
-                        }
-                    },
-                    {
-                        "Put": {
-                            "TableName": self._activities_table,
-                            "Item": activity,
-                            "ConditionExpression": "attribute_not_exists(SK)",
-                        }
-                    },
-                ]
-            )
-        except ClientError as error:
-            if _transaction_cancelled_on_condition(error):
-                raise ProblemError(404, "That user is not a member of this project.") from error
-            raise
+        txn.run(
+            self._db,
+            [
+                txn.delete_existing(
+                    self._projects_table,
+                    {"PK": f"PROJECT#{project_id}", "SK": f"MEMBER#{user_id}"},
+                ),
+                txn.put_new(self._activities_table, activity),
+            ],
+            conflict=ProblemError(404, "That user is not a member of this project."),
+        )
+
+    # ---------------------------------------------------------------- epics
+
+    def create_epic(
+        self,
+        *,
+        project_id: str,
+        title: str,
+        description: str,
+        target_date: str | None,
+        owner_id: str | None,
+        actor_id: str,
+        request_id: str | None,
+    ) -> dict[str, Any]:
+        epic_id = str(ULID())
+        epic: dict[str, Any] = {
+            "PK": f"PROJECT#{project_id}",
+            "SK": f"EPIC#{epic_id}",
+            "epicId": epic_id,
+            "title": title,
+            "description": description,
+            "status": "OPEN",
+            "targetDate": target_date,
+            "ownerId": owner_id,
+            **audited(actor_id),
+        }
+        activity = new_activity_item(
+            project_id=project_id,
+            activity_type=ActivityType.EPIC_CREATED,
+            actor_id=actor_id,
+            actor_role=Role.PM,
+            actor_type=ActorType.USER,
+            entity_type="EPIC",
+            entity_id=epic_id,
+            summary=f"Created epic {title}.",
+            after={"title": title},
+            request_id=request_id,
+        )
+        txn.run(
+            self._db,
+            [
+                txn.put_new(self._projects_table, epic),
+                txn.put_new(self._activities_table, activity),
+            ],
+        )
+        return epic
+
+    def update_epic(
+        self,
+        *,
+        project_id: str,
+        epic_id: str,
+        sets: dict[str, Any],
+        expected_version: int,
+        actor_id: str,
+        before: dict[str, Any],
+        request_id: str | None,
+    ) -> None:
+        activity = new_activity_item(
+            project_id=project_id,
+            activity_type=ActivityType.EPIC_UPDATED,
+            actor_id=actor_id,
+            actor_role=Role.PM,
+            actor_type=ActorType.USER,
+            entity_type="EPIC",
+            entity_id=epic_id,
+            summary="Updated the epic.",
+            before=before,
+            after=sets,
+            request_id=request_id,
+        )
+        txn.run(
+            self._db,
+            [
+                txn.update_versioned(
+                    self._projects_table,
+                    {"PK": f"PROJECT#{project_id}", "SK": f"EPIC#{epic_id}"},
+                    sets,
+                    expected_version=expected_version,
+                    updated_by=actor_id,
+                ),
+                txn.put_new(self._activities_table, activity),
+            ],
+        )
+
+    def get_epic(self, project_id: str, epic_id: str) -> dict[str, Any] | None:
+        response = self._projects.get_item(
+            Key={"PK": f"PROJECT#{project_id}", "SK": f"EPIC#{epic_id}"}
+        )
+        return response.get("Item")
+
+    def list_epics(self, project_id: str) -> list[dict[str, Any]]:
+        response = self._projects.query(
+            KeyConditionExpression="PK = :pk AND begins_with(SK, :sk)",
+            ExpressionAttributeValues={":pk": f"PROJECT#{project_id}", ":sk": "EPIC#"},
+        )
+        return list(response.get("Items", []))

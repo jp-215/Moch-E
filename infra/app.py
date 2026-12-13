@@ -11,6 +11,7 @@ api/edge/observability are shells in Phase 0 and are filled in later phases.
 import aws_cdk as cdk
 
 from stacks.api_stack import ApiStack
+from stacks.cicd_stack import CicdStack
 from stacks.config import get_env_config
 from stacks.data_stack import DataStack
 from stacks.edge_stack import EdgeStack
@@ -35,8 +36,20 @@ api = ApiStack(
     activities_append_only_policy=data.activities_append_only_policy,
     env=aws_env,
 )
-edge = EdgeStack(app, f"moche-{cfg.name}-edge", cfg=cfg, env=aws_env)
-observability = ObservabilityStack(app, f"moche-{cfg.name}-observability", cfg=cfg, env=aws_env)
+edge = EdgeStack(app, f"moche-{cfg.name}-edge", cfg=cfg, api=api.api, env=aws_env)
+observability = ObservabilityStack(
+    app,
+    f"moche-{cfg.name}-observability",
+    cfg=cfg,
+    api=api.api,
+    functions=[api.pm_fn, api.dev_fn, api.event_fn],
+    dlq=api.dlq,
+    env=aws_env,
+)
+
+# Account-level singletons (OIDC provider + deploy role) ride the dev context.
+if cfg.name == "dev":
+    CicdStack(app, "moche-cicd", env=aws_env)
 
 cdk.Tags.of(app).add("project", "moch-e")
 cdk.Tags.of(app).add("env", cfg.name)

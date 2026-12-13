@@ -1,4 +1,6 @@
-"""Shared fixtures: moto-backed tables, a Cognito pool, and event helpers."""
+"""Shared fixtures: all six moto tables, a Cognito pool, event helpers, and
+invokers for both the pm-api and dev-api handlers (scenario tests drive both).
+"""
 
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -7,8 +9,19 @@ import boto3
 import pytest
 from moto import mock_aws
 
-PROJECTS = "moche-test-projects"
-ACTIVITIES = "moche-test-activities"
+TABLES: dict[str, int] = {
+    "projects": 1,
+    "requirements": 2,
+    "devtasks": 3,
+    "activities": 2,
+    "statusreports": 1,
+    "sources": 1,
+}
+
+
+def table_name(short: str) -> str:
+    return f"moche-test-{short}"
+
 
 EventBuilder = Callable[..., dict[str, Any]]
 Invoker = Callable[[dict[str, Any]], dict[str, Any]]
@@ -31,6 +44,7 @@ def make_event() -> EventBuilder:
         email: str = "user@example.com",
         groups: str = "",
         body: str | None = None,
+        query: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         return {
             "httpMethod": method,
@@ -38,7 +52,7 @@ def make_event() -> EventBuilder:
             "resource": path,
             "headers": {"Content-Type": "application/json"},
             "multiValueHeaders": {},
-            "queryStringParameters": None,
+            "queryStringParameters": query,
             "multiValueQueryStringParameters": None,
             "pathParameters": None,
             "body": body,
@@ -56,9 +70,9 @@ def make_event() -> EventBuilder:
 def aws_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, str]]:
     with mock_aws():
         db = boto3.resource("dynamodb", region_name="us-east-1")
-        for name, gsis in ((PROJECTS, 1), (ACTIVITIES, 2)):
+        for short, gsis in TABLES.items():
             db.create_table(
-                TableName=name,
+                TableName=table_name(short),
                 KeySchema=[
                     {"AttributeName": "PK", "KeyType": "HASH"},
                     {"AttributeName": "SK", "KeyType": "RANGE"},
@@ -90,18 +104,22 @@ def aws_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, str]]:
             idp.create_group(UserPoolId=pool_id, GroupName=group)
 
         monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
-        monkeypatch.setenv("PROJECTS_TABLE", PROJECTS)
-        monkeypatch.setenv("ACTIVITIES_TABLE", ACTIVITIES)
+        for short in TABLES:
+            monkeypatch.setenv(f"{short.upper()}_TABLE", table_name(short))
         monkeypatch.setenv("USER_POOL_ID", pool_id)
         monkeypatch.setenv("POWERTOOLS_TRACE_DISABLED", "true")
 
-        from moche_pm_api import handler
+        from moche_pm_api import deps
 
-        handler.get_repo.cache_clear()
-        handler.get_cognito.cache_clear()
+        deps.repos.cache_clear()
+        deps.cognito_client.cache_clear()
+        import moche_dev_api.handler as dev_handler
+
+        dev_handler.repos.cache_clear()
         yield {"pool_id": pool_id}
-        handler.get_repo.cache_clear()
-        handler.get_cognito.cache_clear()
+        deps.repos.cache_clear()
+        deps.cognito_client.cache_clear()
+        dev_handler.repos.cache_clear()
 
 
 @pytest.fixture()
@@ -116,13 +134,34 @@ def invoke(aws_env: dict[str, str]) -> Invoker:
 
 
 @pytest.fixture()
+def invoke_dev(aws_env: dict[str, str]) -> Invoker:
+    from moche_dev_api.handler import lambda_handler
+
+    def call(event: dict[str, Any]) -> dict[str, Any]:
+        result: dict[str, Any] = lambda_handler(event, _FakeContext())
+        return result
+
+    return call
+
+
+@pytest.fixture()
 def seeded_project(aws_env: dict[str, str]) -> dict[str, str]:
-    """Project p1 with the PM (sub 'u-pm') as a member."""
+    """Project p1 (key CP2) with the PM (sub 'u-pm') as a member."""
     db = boto3.resource("dynamodb", region_name="us-east-1")
-    db.Table(PROJECTS).put_item(
-        Item={"PK": "PROJECT#p1", "SK": "META", "name": "Customer Portal v2", "key": "CP2"}
+    db.Table(table_name("projects")).put_item(
+        Item={
+            "PK": "PROJECT#p1",
+            "SK": "META",
+            "projectId": "p1",
+            "name": "Customer Portal v2",
+            "key": "CP2",
+            "taskCounter": 0,
+            "reqCounter": 0,
+            "healthThresholds": {},
+            "version": 1,
+        }
     )
-    db.Table(PROJECTS).put_item(
+    db.Table(table_name("projects")).put_item(
         Item={
             "PK": "PROJECT#p1",
             "SK": "MEMBER#u-pm",

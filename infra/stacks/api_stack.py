@@ -1,10 +1,10 @@
-"""API stack: API Gateway (REST) with the Cognito user pool authorizer, and
-the pm-api / dev-api Lambdas as arm64 container images (§7).
-
-Routes (§3): /me, /projects/*, /pm/*, /business/* → pm-api; /dev/* → dev-api.
-The /ingest/github integration and the event processor arrive in Phase 4.
+"""API stack (§7): API Gateway (REST) with the Cognito authorizer, the
+pm-api / dev-api / event-processor Lambdas (arm64 container images), the
+GitHub ingest path (/ingest/github → SQS + DLQ → event processor), the daily
+EventBridge Scheduler digest, and the GitHub webhook secret.
 """
 
+import json
 from pathlib import Path
 
 import aws_cdk as cdk
@@ -15,7 +15,11 @@ from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_lambda_event_sources as event_sources
 from aws_cdk import aws_logs as logs
+from aws_cdk import aws_scheduler as scheduler
+from aws_cdk import aws_secretsmanager as secretsmanager
+from aws_cdk import aws_sqs as sqs
 from constructs import Construct
 
 from stacks.config import EnvConfig
@@ -61,7 +65,9 @@ class ApiStack(cdk.Stack):
             else logs.RetentionDays.ONE_YEAR
         )
 
-        def make_fn(name: str, dockerfile: str, env: dict[str, str]) -> lambda_.DockerImageFunction:
+        def make_fn(
+            name: str, dockerfile: str, env: dict[str, str], timeout_seconds: int = 15
+        ) -> lambda_.DockerImageFunction:
             log_group = logs.LogGroup(
                 self,
                 f"{name}Logs",
@@ -81,7 +87,7 @@ class ApiStack(cdk.Stack):
                 ),
                 architecture=lambda_.Architecture.ARM_64,
                 memory_size=512,
-                timeout=cdk.Duration.seconds(15),
+                timeout=cdk.Duration.seconds(timeout_seconds),
                 tracing=lambda_.Tracing.ACTIVE,
                 log_group=log_group,
                 environment={
@@ -96,12 +102,12 @@ class ApiStack(cdk.Stack):
             "services/pm_api/Dockerfile",
             {
                 "POWERTOOLS_SERVICE_NAME": "pm-api",
-                "PROJECTS_TABLE": tables["projects"].table_name,
-                "ACTIVITIES_TABLE": tables["activities"].table_name,
+                **{f"{k.upper()}_TABLE": t.table_name for k, t in tables.items()},
                 "USER_POOL_ID": user_pool.user_pool_id,
             },
         )
-        tables["projects"].grant_read_write_data(self.pm_fn)
+        for name in ("projects", "requirements", "devtasks", "sources", "statusreports"):
+            tables[name].grant_read_write_data(self.pm_fn)
         # Activities: append-only via the managed policy (Deny update/delete).
         role = self.pm_fn.role
         assert role is not None
@@ -121,9 +127,103 @@ class ApiStack(cdk.Stack):
         self.dev_fn = make_fn(
             "dev-api",
             "services/dev_api/Dockerfile",
-            {"POWERTOOLS_SERVICE_NAME": "dev-api"},
+            {
+                "POWERTOOLS_SERVICE_NAME": "dev-api",
+                **{f"{k.upper()}_TABLE": t.table_name for k, t in tables.items()},
+            },
         )
-        # Phase 3 grants devtasks access; Phase 1 has no data access.
+        tables["projects"].grant_read_data(self.dev_fn)
+        tables["devtasks"].grant_read_write_data(self.dev_fn)
+        tables["requirements"].grant_read_write_data(self.dev_fn)  # IN_DEVELOPMENT sync
+        dev_role = self.dev_fn.role
+        assert dev_role is not None
+        dev_role.add_managed_policy(activities_append_only_policy)
+        data_key.grant_encrypt_decrypt(self.dev_fn)
+
+        # ----------------------------------------------- ingest + processor
+        # Separate CMK for the integration layer (SQS + secret): the data
+        # key lives in the data stack and granting it to this stack's
+        # Secrets Manager reads would create a cross-stack cycle.
+        integration_key = kms.Key(
+            self,
+            "IntegrationKey",
+            alias=f"moche-{cfg.name}-integration",
+            description=f"Moch-E {cfg.name} CMK for SQS and Secrets Manager",
+            enable_key_rotation=True,
+            removal_policy=cdk.RemovalPolicy.RETAIN,
+        )
+        self.dlq = sqs.Queue(
+            self,
+            "IngestDlq",
+            queue_name=f"moche-{cfg.name}-ingest-dlq",
+            encryption=sqs.QueueEncryption.KMS,
+            encryption_master_key=integration_key,
+            retention_period=cdk.Duration.days(14),
+        )
+        self.queue = sqs.Queue(
+            self,
+            "IngestQueue",
+            queue_name=f"moche-{cfg.name}-ingest",
+            encryption=sqs.QueueEncryption.KMS,
+            encryption_master_key=integration_key,
+            visibility_timeout=cdk.Duration.seconds(120),
+            dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=5, queue=self.dlq),
+        )
+
+        self.github_secret = secretsmanager.Secret(
+            self,
+            "GithubSecret",
+            secret_name=f"moche-{cfg.name}-github",
+            description="GitHub webhook secret and token for Moch-E (§5.6).",
+            encryption_key=integration_key,
+            generate_secret_string=secretsmanager.SecretStringGenerator(
+                secret_string_template=json.dumps({"token": ""}),
+                generate_string_key="webhookSecret",
+                exclude_punctuation=True,
+                password_length=40,
+            ),
+        )
+
+        self.event_fn = make_fn(
+            "event-processor",
+            "services/event_processor/Dockerfile",
+            {
+                "POWERTOOLS_SERVICE_NAME": "event-processor",
+                **{f"{k.upper()}_TABLE": t.table_name for k, t in tables.items()},
+                "GITHUB_SECRET_ARN": self.github_secret.secret_arn,
+            },
+            timeout_seconds=60,
+        )
+        for name in ("projects", "requirements", "devtasks", "statusreports"):
+            tables[name].grant_read_write_data(self.event_fn)
+        event_role = self.event_fn.role
+        assert event_role is not None
+        event_role.add_managed_policy(activities_append_only_policy)
+        data_key.grant_encrypt_decrypt(self.event_fn)
+        self.github_secret.grant_read(self.event_fn)
+        self.event_fn.add_event_source(event_sources.SqsEventSource(self.queue, batch_size=10))
+
+        # Daily digest at 08:30 (default project timezone; per-project
+        # schedules are an open item — §7 integration row).
+        scheduler_role = iam.Role(
+            self,
+            "DigestSchedulerRole",
+            assumed_by=iam.ServicePrincipal("scheduler.amazonaws.com"),
+        )
+        self.queue.grant_send_messages(scheduler_role)
+        scheduler.CfnSchedule(
+            self,
+            "DailyDigest",
+            name=f"moche-{cfg.name}-daily-digest",
+            flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
+            schedule_expression="cron(30 8 * * ? *)",
+            schedule_expression_timezone="America/Los_Angeles",
+            target=scheduler.CfnSchedule.TargetProperty(
+                arn=self.queue.queue_arn,
+                role_arn=scheduler_role.role_arn,
+                input=json.dumps({"kind": "daily_digest"}),
+            ),
+        )
 
         authorizer = apigw.CognitoUserPoolsAuthorizer(
             self, "Authorizer", cognito_user_pools=[user_pool]
@@ -181,4 +281,55 @@ class ApiStack(cdk.Stack):
         dev_resource = self.api.root.add_resource("dev")
         dev_resource.add_proxy(default_integration=dev_integration, any_method=True)
 
+        # /ingest/github: no Cognito; raw body + signature headers to SQS.
+        ingest_role = iam.Role(
+            self,
+            "IngestApiRole",
+            assumed_by=iam.ServicePrincipal("apigateway.amazonaws.com"),
+        )
+        self.queue.grant_send_messages(ingest_role)
+        send_template = (
+            "Action=SendMessage"
+            "&MessageBody=$util.urlEncode($input.body)"
+            "&MessageAttribute.1.Name=signature"
+            "&MessageAttribute.1.Value.StringValue="
+            "$util.urlEncode($input.params('X-Hub-Signature-256'))"
+            "&MessageAttribute.1.Value.DataType=String"
+            "&MessageAttribute.2.Name=event"
+            "&MessageAttribute.2.Value.StringValue="
+            "$util.urlEncode($input.params('X-GitHub-Event'))"
+            "&MessageAttribute.2.Value.DataType=String"
+        )
+        ingest = self.api.root.add_resource("ingest").add_resource("github")
+        ingest.add_method(
+            "POST",
+            apigw.AwsIntegration(
+                service="sqs",
+                path=f"{cdk.Aws.ACCOUNT_ID}/{self.queue.queue_name}",
+                integration_http_method="POST",
+                options=apigw.IntegrationOptions(
+                    credentials_role=ingest_role,
+                    request_parameters={
+                        "integration.request.header.Content-Type": (
+                            "'application/x-www-form-urlencoded'"
+                        )
+                    },
+                    request_templates={
+                        "application/json": send_template,
+                        "application/x-www-form-urlencoded": send_template,
+                    },
+                    integration_responses=[
+                        apigw.IntegrationResponse(
+                            status_code="200",
+                            response_templates={"application/json": '{"ok": true}'},
+                        )
+                    ],
+                ),
+            ),
+            authorization_type=apigw.AuthorizationType.NONE,
+            method_responses=[apigw.MethodResponse(status_code="200")],
+        )
+
         cdk.CfnOutput(self, "ApiUrl", value=self.api.url)
+        cdk.CfnOutput(self, "IngestUrl", value=f"{self.api.url}ingest/github")
+        cdk.CfnOutput(self, "GithubSecretArn", value=self.github_secret.secret_arn)

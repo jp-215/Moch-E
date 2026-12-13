@@ -11,10 +11,777 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Profile, groups and projects of the caller */
         get: operations["getMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBusinessStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/pending-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPendingActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSources"];
+        put?: never;
+        post: operations["captureSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sources/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["inviteMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/epics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createEpic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/epics/{epicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateEpic"];
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requirementsInbox"];
+        put?: never;
+        post: operations["pmDraftRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/requirements/{reqKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["refineRequirement"];
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/requirements/{reqKey}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requirementTransition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/requirements/{reqKey}/verbal-validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordVerbalValidation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/requirements/{reqKey}/change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pmChangeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/tasks/{taskKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTask"];
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/tasks/{taskKey}/due-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeDueDate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/tasks/{taskKey}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["overrideTaskStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["portfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/people/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["personDrilldown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projectHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/governance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["governanceQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/traceability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["traceabilityView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pmListReports"];
+        put?: never;
+        post: operations["draftReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["editReport"];
+        trace?: never;
+    };
+    "/pm/projects/{projectId}/reports/{reportId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publishReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requirementTracker"];
+        put?: never;
+        post: operations["businessCreateRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/requirements/{reqKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["businessEditDraft"];
+        trace?: never;
+    };
+    "/business/projects/{projectId}/requirements/{reqKey}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/requirements/{reqKey}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["withdrawRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/requirements/{reqKey}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["validateRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/requirements/{reqKey}/confirm-verbal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmVerbal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/requirements/{reqKey}/change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["businessChangeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["businessReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business/projects/{projectId}/reports/{reportId}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledgeReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["myTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["kanbanBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createSubtask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/tasks/{taskKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["taskDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/tasks/{taskKey}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["taskTransition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/tasks/{taskKey}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postTaskUpdate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/tasks/{taskKey}/blockers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["raiseBlocker"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/tasks/{taskKey}/blockers/{blockerId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolveBlocker"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dev/projects/{projectId}/tasks/{taskKey}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addTaskLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25,40 +792,396 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description RFC 7807 problem details (application/problem+json). */
         Problem: {
-            /** @default about:blank */
-            type: string;
+            type?: string;
             title: string;
             status: number;
             detail?: string;
-            instance?: string;
+            allowedTransitions?: string[];
+        };
+        ProjectRef: {
+            projectId: string;
+            name: string;
+            key?: string;
+            projectRole?: string;
+            version?: number;
+        } & {
+            [key: string]: unknown;
         };
         Me: {
             userId: string;
-            /** Format: email */
             email: string;
             groups: ("PM" | "DEVELOPER" | "BUSINESS")[];
-            projects: {
-                projectId: string;
-                name: string;
-                projectRole: string;
+            projects: components["schemas"]["ProjectRef"][];
+        };
+        EpicRollup: {
+            epicId: string;
+            title: string;
+            targetDate?: string | null;
+            counts: {
+                [key: string]: number;
+            };
+            percentDone: number;
+            nextDueDate?: string | null;
+            /** @enum {string} */
+            health: "RED" | "AMBER" | "GREEN";
+        };
+        ProjectOverview: {
+            project: components["schemas"]["ProjectRef"];
+            rag: string;
+            epics: components["schemas"]["EpicRollup"][];
+            members: {
+                [key: string]: unknown;
             }[];
+        };
+        BusinessStatus: {
+            epics: {
+                [key: string]: unknown;
+            }[];
+            recentDeadlineChanges: {
+                [key: string]: unknown;
+            }[];
+        };
+        Activity: {
+            type: string;
+            summary: string;
+            createdAt: string;
+            reason?: string | null;
+            actor?: {
+                [key: string]: unknown;
+            };
+            entity?: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        PendingAction: {
+            type: string;
+            reqKey?: string;
+            reportId?: string;
+            title?: string;
+            periodStart?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        CaptureSource: {
+            /** @enum {string} */
+            type: "MEETING_NOTES" | "EMAIL" | "CHAT_EXCERPT" | "BOARD_SNAPSHOT" | "DOCUMENT_NOTE" | "VERBAL_VALIDATION";
+            title: string;
+            occurredAt?: string;
+            content: string;
+            participants?: string[];
+            decisions?: string[];
+            actionItems?: string[];
+            fields?: {
+                [key: string]: unknown;
+            };
+            supersedes?: string;
+        };
+        SourceRef: {
+            sourceId: string;
+            type: string;
+            title: string;
+            occurredAt?: string;
+            capturedBy?: string;
+            supersedes?: string | null;
+        };
+        Source: components["schemas"]["SourceRef"] & ({
+            content?: string;
+            participants?: string[];
+            decisions?: string[];
+            actionItems?: string[];
+        } & {
+            [key: string]: unknown;
+        });
+        CreateRequirement: {
+            title: string;
+            description: string;
+            proposedPriority?: string | null;
+            sourceIds: string[];
+            businessOwnerId?: string;
+            submit?: boolean;
+        };
+        Requirement: {
+            reqKey: string;
+            title: string;
+            description?: string;
+            acceptanceCriteria?: string[];
+            priority?: string | null;
+            proposedPriority?: string | null;
+            status: string;
+            epicId?: string | null;
+            authorId?: string;
+            businessOwnerId?: string | null;
+            sourceIds?: string[];
+            approvedVersion?: number;
+            validationMethod?: string | null;
+            changePending?: boolean;
+            version?: number;
+            updatedAt?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        RequirementList: {
+            requirements: components["schemas"]["Requirement"][];
+        };
+        Tracker: {
+            requirements: {
+                reqKey: string;
+                title: string;
+                status: string;
+                waitingOn: string;
+                changePending?: boolean;
+                approvedVersion?: number;
+                mine?: boolean;
+                version?: number;
+                updatedAt?: string;
+            }[];
+        };
+        CreateTask: {
+            /** @enum {string} */
+            type: "FEATURE" | "SUBTASK" | "BUG" | "CHORE";
+            title: string;
+            description?: string;
+            parentKey?: string;
+            epicId?: string;
+            requirementKeys?: string[];
+            assigneeId?: string;
+            priority?: string;
+            estimate?: string;
+            dueDate?: string;
+        };
+        TaskRef: {
+            taskKey: string;
+            status: string;
+            version: number;
+        };
+        Task: {
+            taskKey: string;
+            projectId?: string;
+            type?: string;
+            title: string;
+            status: string;
+            assigneeId?: string | null;
+            dueDate?: string | null;
+            epicId?: string | null;
+            parentKey?: string | null;
+            requirementKeys?: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        BoardCard: {
+            taskKey: string;
+            type?: string;
+            title: string;
+            assigneeId?: string | null;
+            dueDate?: string | null;
+            flags?: string[];
+            scopeChangePending?: boolean;
+            version?: number;
+        } & {
+            [key: string]: unknown;
+        };
+        TaskDetail: {
+            task: components["schemas"]["Task"];
+            requirements: {
+                [key: string]: unknown;
+            }[];
+            updates: {
+                [key: string]: unknown;
+            }[];
+            blockers: {
+                [key: string]: unknown;
+            }[];
+            timeline: {
+                [key: string]: unknown;
+            }[];
+        };
+        PortfolioProject: components["schemas"]["ProjectRef"] & ({
+            rag?: string;
+            taskCounts?: {
+                [key: string]: number;
+            };
+            openFlags?: number;
+            requirementCount?: number;
+        } & {
+            [key: string]: unknown;
+        });
+        PersonDrilldown: {
+            member: {
+                [key: string]: unknown;
+            };
+            openTasks: {
+                [key: string]: unknown;
+            }[];
+            recentActivity: {
+                [key: string]: unknown;
+            }[];
+        };
+        Health: {
+            rag: string;
+            flags: {
+                [key: string]: unknown;
+            }[];
+        };
+        GovernanceQueue: {
+            pendingValidations: {
+                [key: string]: unknown;
+            }[];
+            unconfirmedVerbalApprovals: {
+                [key: string]: unknown;
+            }[];
+            openChangeRequests: {
+                [key: string]: unknown;
+            }[];
+            recentDeadlineChanges: {
+                [key: string]: unknown;
+            }[];
+            recentOverrides: {
+                [key: string]: unknown;
+            }[];
+            tasksOnUnapprovedScope: {
+                [key: string]: unknown;
+            }[];
+            unacknowledgedReports: {
+                [key: string]: unknown;
+            }[];
+        };
+        Traceability: {
+            requirements: {
+                [key: string]: unknown;
+            }[];
+        };
+        ReportContent: {
+            shipped?: {
+                [key: string]: unknown;
+            }[];
+            inProgress?: {
+                [key: string]: unknown;
+            }[];
+            yetToShip?: {
+                [key: string]: unknown;
+            }[];
+            blocked?: {
+                [key: string]: unknown;
+            }[];
+            atRisk?: {
+                [key: string]: unknown;
+            }[];
+            deadlineChanges?: {
+                [key: string]: unknown;
+            }[];
+            requirementChanges?: {
+                [key: string]: unknown;
+            }[];
+            decisions?: {
+                [key: string]: unknown;
+            }[];
+            asks?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        Report: {
+            reportId: string;
+            type?: string;
+            status: string;
+            periodStart?: string;
+            periodEnd?: string;
+            content?: components["schemas"]["ReportContent"];
+            publishedAt?: string | null;
+            acknowledgedByMe?: boolean;
+            version?: number;
+        } & {
+            [key: string]: unknown;
+        };
+        ReportList: {
+            reports: components["schemas"]["Report"][];
         };
     };
     responses: {
-        /** @description Not authenticated. */
-        Unauthorized: {
+        /** @description Updated; the new version to send on the next write. */
+        Versioned: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/problem+json": components["schemas"]["Problem"];
+                "application/json": {
+                    version: number;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /** @description Status changed. */
+        Transitioned: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    taskKey: string;
+                    status: string;
+                    warnings?: string[];
+                };
+            };
+        };
+        /** @description The requirement after the transition. */
+        RequirementOut: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Requirement"];
+            };
+        };
+        /** @description Change request filed; the requirement returns to review. */
+        ChangeRequested: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    crId: string;
+                    reqKey: string;
+                };
             };
         };
     };
-    parameters: never;
-    requestBodies: never;
+    parameters: {
+        projectId: string;
+        reqKey: string;
+        taskKey: string;
+        reportId: string;
+    };
+    requestBodies: {
+        VersionedPatch: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        MaybeVersioned: {
+            content: {
+                "application/json": {
+                    expectedVersion?: number;
+                };
+            };
+        };
+        ChangeRequest: {
+            content: {
+                "application/json": {
+                    description: string;
+                    reason: string;
+                };
+            };
+        };
+    };
     headers: never;
     pathItems: never;
 }
@@ -73,7 +1196,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The caller's profile. */
+            /** @description Profile, groups and projects of the caller. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -82,7 +1205,1290 @@ export interface operations {
                     "application/json": components["schemas"]["Me"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My projects. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        projects: components["schemas"]["ProjectRef"][];
+                    };
+                };
+            };
+        };
+    };
+    getProjectOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview with epic rollups and RAG. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOverview"];
+                };
+            };
+        };
+    };
+    getBusinessStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The §6.2 epic status view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessStatus"];
+                };
+            };
+        };
+    };
+    listActivities: {
+        parameters: {
+            query?: {
+                entityType?: string;
+                entityId?: string;
+                actor?: string;
+                type?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Role-scoped audit log. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activities: components["schemas"]["Activity"][];
+                        cursor?: string | null;
+                    };
+                };
+            };
+        };
+    };
+    listPendingActions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My pending actions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        actions: components["schemas"]["PendingAction"][];
+                    };
+                };
+            };
+        };
+    };
+    listSources: {
+        parameters: {
+            query?: {
+                type?: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sources: components["schemas"]["SourceRef"][];
+                    };
+                };
+            };
+        };
+    };
+    captureSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureSource"];
+            };
+        };
+        responses: {
+            /** @description Captured. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRef"];
+                };
+            };
+        };
+    };
+    getSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The full captured source. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    key: string;
+                    description?: string;
+                    timezone?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRef"];
+                };
+            };
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionedPatch"];
+        responses: {
+            200: components["responses"]["Versioned"];
+        };
+    };
+    inviteMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email: string;
+                    name?: string;
+                    /** @enum {string} */
+                    projectRole: "PM" | "DEVELOPER" | "BUSINESS";
+                };
+            };
+        };
+        responses: {
+            /** @description Invited. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        userId: string;
+                        email: string;
+                        projectRole: string;
+                    };
+                };
+            };
+        };
+    };
+    removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createEpic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    description?: string;
+                    targetDate?: string | null;
+                    ownerId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        epicId: string;
+                        title: string;
+                        version: number;
+                    };
+                };
+            };
+        };
+    };
+    updateEpic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                epicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionedPatch"];
+        responses: {
+            200: components["responses"]["Versioned"];
+        };
+    };
+    requirementsInbox: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbox (SUBMITTED + IN_REVIEW oldest first) or by status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementList"];
+                };
+            };
+        };
+    };
+    pmDraftRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRequirement"];
+            };
+        };
+        responses: {
+            /** @description Drafted (and submitted unless submit=false). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requirement"];
+                };
+            };
+        };
+    };
+    refineRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionedPatch"];
+        responses: {
+            200: components["responses"]["Versioned"];
+        };
+    };
+    requirementTransition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "start_review" | "send_for_validation" | "reject" | "mark_shipped";
+                    reason?: string;
+                    note?: string;
+                    expectedVersion?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Transitioned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requirement"];
+                };
+            };
+        };
+    };
+    recordVerbalValidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    who: string;
+                    when?: string;
+                    where: string;
+                    note?: string;
+                    sourceId?: string;
+                    businessUserId?: string;
+                    expectedVersion?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description APPROVED with validationMethod VERBAL. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requirement"];
+                };
+            };
+        };
+    };
+    pmChangeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ChangeRequest"];
+        responses: {
+            201: components["responses"]["ChangeRequested"];
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTask"];
+            };
+        };
+        responses: {
+            /** @description Created in BACKLOG. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRef"];
+                };
+            };
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionedPatch"];
+        responses: {
+            200: components["responses"]["Versioned"];
+        };
+    };
+    changeDueDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dueDate: string;
+                    reason: string;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Versioned"];
+        };
+    };
+    overrideTaskStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    toStatus: string;
+                    reason: string;
+                    expectedVersion?: number;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Transitioned"];
+        };
+    };
+    portfolio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Projects with RAG and counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        projects: components["schemas"]["PortfolioProject"][];
+                    };
+                };
+            };
+        };
+    };
+    personDrilldown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open tasks, flags and recent updates for one person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDrilldown"];
+                };
+            };
+        };
+    };
+    projectHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Flags sorted by severity + RAG. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    governanceQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The governance queue (§6.3). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceQueue"];
+                };
+            };
+        };
+    };
+    traceabilityView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requirement → tasks → PRs → status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Traceability"];
+                };
+            };
+        };
+    };
+    pmListReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Drafts and published reports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportList"];
+                };
+            };
+        };
+    };
+    draftReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    type?: "DAILY" | "WEEKLY" | "ON_DEMAND";
+                    periodStart?: string;
+                    periodEnd?: string;
+                    content?: components["schemas"]["ReportContent"];
+                    supersedes?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Draft created (template-generated unless provided). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    editReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reportId: components["parameters"]["reportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    content: components["schemas"]["ReportContent"];
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Versioned"];
+        };
+    };
+    publishReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reportId: components["parameters"]["reportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Published. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reportId: string;
+                        status: string;
+                    };
+                };
+            };
+        };
+    };
+    requirementTracker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tracker with who each requirement waits on. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracker"];
+                };
+            };
+        };
+    };
+    businessCreateRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRequirement"];
+            };
+        };
+        responses: {
+            /** @description Draft created (submitted when submit=true). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requirement"];
+                };
+            };
+        };
+    };
+    businessEditDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionedPatch"];
+        responses: {
+            200: components["responses"]["Versioned"];
+        };
+    };
+    submitRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: components["requestBodies"]["MaybeVersioned"];
+        responses: {
+            200: components["responses"]["RequirementOut"];
+        };
+    };
+    withdrawRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: components["requestBodies"]["MaybeVersioned"];
+        responses: {
+            200: components["responses"]["RequirementOut"];
+        };
+    };
+    validateRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approve" | "request_changes";
+                    note?: string;
+                    expectedVersion?: number;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["RequirementOut"];
+        };
+    };
+    confirmVerbal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reqKey: string;
+                        confirmed: boolean;
+                    };
+                };
+            };
+        };
+    };
+    businessChangeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reqKey: components["parameters"]["reqKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ChangeRequest"];
+        responses: {
+            201: components["responses"]["ChangeRequested"];
+        };
+    };
+    businessReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published reports with my acknowledgement state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportList"];
+                };
+            };
+        };
+    };
+    acknowledgeReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                reportId: components["parameters"]["reportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Acknowledged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reportId: string;
+                        acknowledged: boolean;
+                    };
+                };
+            };
+        };
+    };
+    myTasks: {
+        parameters: {
+            query?: {
+                projectId?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tasks assigned to me. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tasks: components["schemas"]["Task"][];
+                        cursor?: string | null;
+                    };
+                };
+            };
+        };
+    };
+    kanbanBoard: {
+        parameters: {
+            query?: {
+                epicId?: string;
+                assigneeId?: string;
+                type?: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Board columns keyed by status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        columns: {
+                            [key: string]: components["schemas"]["BoardCard"][];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createSubtask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    parentKey: string;
+                    title: string;
+                    description?: string;
+                    assigneeId?: string;
+                    dueDate?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Subtask created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRef"];
+                };
+            };
+        };
+    };
+    taskDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Task with requirement, updates, blockers and timeline. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+        };
+    };
+    taskTransition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    toStatus: string;
+                    reason?: string;
+                    expectedVersion?: number;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Transitioned"];
+        };
+    };
+    postTaskUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    text: string;
+                    percentComplete?: number;
+                    nextSteps?: string;
+                    risks?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Posted. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    raiseBlocker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    description: string;
+                    severity?: string;
+                    /** @enum {string} */
+                    neededFrom: "PM" | "BUSINESS" | "EXTERNAL" | "DEV";
+                };
+            };
+        };
+        responses: {
+            /** @description Raised; the task is BLOCKED. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        blockerId: string;
+                        taskKey: string;
+                    };
+                };
+            };
+        };
+    };
+    resolveBlocker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+                blockerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    resolution?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Resolved; the last one restores the previous status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        blockerId: string;
+                        resolvedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    addTaskLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+                taskKey: components["parameters"]["taskKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "pr" | "branch" | "issue";
+                    url?: string;
+                    name?: string;
+                    title?: string;
+                    openedAt?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
         };
     };
 }

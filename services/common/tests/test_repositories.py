@@ -114,7 +114,7 @@ def test_list_projects_for_user(repo: ProjectsRepository) -> None:
         request_id=None,
     )
     assert repo.list_projects_for_user("u-dev") == [
-        {"projectId": "p1", "name": "Customer Portal v2", "projectRole": "DEVELOPER"}
+        {"projectId": "p1", "name": "Customer Portal v2", "key": "CP2", "projectRole": "DEVELOPER"}
     ]
 
 

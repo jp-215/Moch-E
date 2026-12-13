@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  # id-token: write   # enable when the OIDC deploy role exists (Phase 1+)
+  id-token: write # OIDC for the AWS deploy role (no long-lived keys, §13)
 
 jobs:
   python:
@@ -65,5 +65,29 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm --filter @moch-e/web build
 
-  # Deploy job (merge to main -> ECR push, cdk deploy dev, Railway, smoke tests)
-  # arrives with Phase 1, authenticated via GitHub OIDC - no long-lived keys.
+  deploy-dev:
+    name: Deploy to dev (cdk)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [python, cdk-synth, typescript]
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::190035265265:role/moche-github-deploy
+          aws-region: us-east-1
+      - uses: docker/setup-qemu-action@v3 # arm64 Lambda images
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: npm install -g aws-cdk
+      - name: cdk deploy dev
+        working-directory: infra
+        run: cdk deploy -c env=dev --all --require-approval never
+      # Railway frontend deploy + Playwright smoke run once a Railway
+      # service/token exists (RAILWAY_TOKEN secret) — see the runbook.

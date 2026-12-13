@@ -1,91 +1,1445 @@
 openapi: 3.1.0
 info:
   title: Moch-E API
-  version: 0.1.0
+  version: 0.5.0
   description: >
-    API contract for Moch-E (source of truth, §9 of the build brief).
-    Phase 0 ships only the skeleton: auth scheme, problem+json errors, and
-    a /me stub. Routes are filled in from Phase 1 onward.
+    API contract for Moch-E (§9 of the build brief). Errors are RFC 7807
+    application/problem+json. Writes take expectedVersion; a mismatch is 409.
+    The Authorization header carries the raw Cognito ID token (no Bearer).
 servers:
   - url: https://api.{domain}
     variables:
       domain:
         default: example.com
-        description: Set per environment (Phase 7 wires the real domain).
 security:
   - cognitoAuthorizer: []
+tags:
+  - name: shared
+  - name: pm
+  - name: business
+  - name: dev
 paths:
   /me:
     get:
       operationId: getMe
-      summary: Profile, groups and projects of the caller
       tags: [shared]
       responses:
         "200":
-          description: The caller's profile.
+          description: Profile, groups and projects of the caller.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [shared]
+      responses:
+        "200":
+          description: My projects.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Me"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProjectRef" }
+                required: [projects]
+  /projects/{projectId}:
+    get:
+      operationId: getProjectOverview
+      tags: [shared]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: Overview with epic rollups and RAG.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectOverview" }
+  /projects/{projectId}/status:
+    get:
+      operationId: getBusinessStatus
+      tags: [shared]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: The §6.2 epic status view.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessStatus" }
+  /projects/{projectId}/activities:
+    get:
+      operationId: listActivities
+      tags: [shared]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: entityType, in: query, schema: { type: string } }
+        - { name: entityId, in: query, schema: { type: string } }
+        - { name: actor, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: Role-scoped audit log.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activities:
+                    type: array
+                    items: { $ref: "#/components/schemas/Activity" }
+                  cursor: { type: [string, "null"] }
+                required: [activities]
+  /projects/{projectId}/pending-actions:
+    get:
+      operationId: listPendingActions
+      tags: [shared]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: My pending actions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  actions:
+                    type: array
+                    items: { $ref: "#/components/schemas/PendingAction" }
+                required: [actions]
+  /projects/{projectId}/sources:
+    post:
+      operationId: captureSource
+      tags: [shared]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CaptureSource" }
+      responses:
+        "200":
+          description: Captured.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SourceRef" }
+    get:
+      operationId: listSources
+      tags: [shared]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: type, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Sources, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sources:
+                    type: array
+                    items: { $ref: "#/components/schemas/SourceRef" }
+                required: [sources]
+  /projects/{projectId}/sources/{sourceId}:
+    get:
+      operationId: getSource
+      tags: [shared]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: sourceId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The full captured source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Source" }
+
+  /pm/projects:
+    post:
+      operationId: createProject
+      tags: [pm]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                key: { type: string }
+                description: { type: string }
+                timezone: { type: string }
+              required: [name, key]
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectRef" }
+  /pm/projects/{projectId}:
+    patch:
+      operationId: updateProject
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody: { $ref: "#/components/requestBodies/VersionedPatch" }
+      responses: { "200": { $ref: "#/components/responses/Versioned" } }
+  /pm/projects/{projectId}/members:
+    post:
+      operationId: inviteMember
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                name: { type: string }
+                projectRole: { type: string, enum: [PM, DEVELOPER, BUSINESS] }
+              required: [email, projectRole]
+      responses:
+        "201":
+          description: Invited.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: string }
+                  email: { type: string }
+                  projectRole: { type: string }
+                required: [userId, email, projectRole]
+  /pm/projects/{projectId}/members/{userId}:
+    delete:
+      operationId: removeMember
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: userId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Removed. }
+  /pm/projects/{projectId}/epics:
+    post:
+      operationId: createEpic
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                targetDate: { type: [string, "null"] }
+                ownerId: { type: [string, "null"] }
+              required: [title]
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  epicId: { type: string }
+                  title: { type: string }
+                  version: { type: integer }
+                required: [epicId, title, version]
+  /pm/projects/{projectId}/epics/{epicId}:
+    patch:
+      operationId: updateEpic
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: epicId, in: path, required: true, schema: { type: string } }
+      requestBody: { $ref: "#/components/requestBodies/VersionedPatch" }
+      responses: { "200": { $ref: "#/components/responses/Versioned" } }
+  /pm/projects/{projectId}/requirements:
+    get:
+      operationId: requirementsInbox
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Inbox (SUBMITTED + IN_REVIEW oldest first) or by status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequirementList" }
+    post:
+      operationId: pmDraftRequirement
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRequirement" }
+      responses:
+        "201":
+          description: Drafted (and submitted unless submit=false).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Requirement" }
+  /pm/projects/{projectId}/requirements/{reqKey}:
+    patch:
+      operationId: refineRequirement
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody: { $ref: "#/components/requestBodies/VersionedPatch" }
+      responses: { "200": { $ref: "#/components/responses/Versioned" } }
+  /pm/projects/{projectId}/requirements/{reqKey}/transition:
+    post:
+      operationId: requirementTransition
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum: [start_review, send_for_validation, reject, mark_shipped]
+                reason: { type: string }
+                note: { type: string }
+                expectedVersion: { type: integer }
+              required: [action]
+      responses:
+        "200":
+          description: Transitioned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Requirement" }
+  /pm/projects/{projectId}/requirements/{reqKey}/verbal-validation:
+    post:
+      operationId: recordVerbalValidation
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                who: { type: string }
+                when: { type: string }
+                where: { type: string }
+                note: { type: string }
+                sourceId: { type: string }
+                businessUserId: { type: string }
+                expectedVersion: { type: integer }
+              required: [who, where]
+      responses:
+        "200":
+          description: APPROVED with validationMethod VERBAL.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Requirement" }
+  /pm/projects/{projectId}/requirements/{reqKey}/change-requests:
+    post:
+      operationId: pmChangeRequest
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody: { $ref: "#/components/requestBodies/ChangeRequest" }
+      responses: { "201": { $ref: "#/components/responses/ChangeRequested" } }
+  /pm/projects/{projectId}/tasks:
+    post:
+      operationId: createTask
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTask" }
+      responses:
+        "201":
+          description: Created in BACKLOG.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskRef" }
+  /pm/projects/{projectId}/tasks/{taskKey}:
+    patch:
+      operationId: updateTask
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      requestBody: { $ref: "#/components/requestBodies/VersionedPatch" }
+      responses: { "200": { $ref: "#/components/responses/Versioned" } }
+  /pm/projects/{projectId}/tasks/{taskKey}/due-date:
+    post:
+      operationId: changeDueDate
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dueDate: { type: string }
+                reason: { type: string }
+                expectedVersion: { type: integer }
+              required: [dueDate, reason, expectedVersion]
+      responses: { "200": { $ref: "#/components/responses/Versioned" } }
+  /pm/projects/{projectId}/tasks/{taskKey}/override:
+    post:
+      operationId: overrideTaskStatus
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                toStatus: { type: string }
+                reason: { type: string }
+                expectedVersion: { type: integer }
+              required: [toStatus, reason]
+      responses: { "200": { $ref: "#/components/responses/Transitioned" } }
+  /pm/portfolio:
+    get:
+      operationId: portfolio
+      tags: [pm]
+      responses:
+        "200":
+          description: Projects with RAG and counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: "#/components/schemas/PortfolioProject" }
+                required: [projects]
+  /pm/projects/{projectId}/people/{userId}:
+    get:
+      operationId: personDrilldown
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: userId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Open tasks, flags and recent updates for one person.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonDrilldown" }
+  /pm/projects/{projectId}/health:
+    get:
+      operationId: projectHealth
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: Flags sorted by severity + RAG.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /pm/projects/{projectId}/governance:
+    get:
+      operationId: governanceQueue
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: The governance queue (§6.3).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GovernanceQueue" }
+  /pm/projects/{projectId}/traceability:
+    get:
+      operationId: traceabilityView
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: Requirement → tasks → PRs → status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Traceability" }
+  /pm/projects/{projectId}/reports:
+    get:
+      operationId: pmListReports
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: Drafts and published reports.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportList" }
+    post:
+      operationId: draftReport
+      tags: [pm]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type: { type: string, enum: [DAILY, WEEKLY, ON_DEMAND] }
+                periodStart: { type: string }
+                periodEnd: { type: string }
+                content: { $ref: "#/components/schemas/ReportContent" }
+                supersedes: { type: string }
+      responses:
+        "201":
+          description: Draft created (template-generated unless provided).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+  /pm/projects/{projectId}/reports/{reportId}:
+    patch:
+      operationId: editReport
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reportId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content: { $ref: "#/components/schemas/ReportContent" }
+                expectedVersion: { type: integer }
+              required: [content, expectedVersion]
+      responses: { "200": { $ref: "#/components/responses/Versioned" } }
+  /pm/projects/{projectId}/reports/{reportId}/publish:
+    post:
+      operationId: publishReport
+      tags: [pm]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reportId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedVersion: { type: integer }
+              required: [expectedVersion]
+      responses:
+        "200":
+          description: Published.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reportId: { type: string }
+                  status: { type: string }
+                required: [reportId, status]
+
+  /business/projects/{projectId}/requirements:
+    get:
+      operationId: requirementTracker
+      tags: [business]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: Tracker with who each requirement waits on.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tracker" }
+    post:
+      operationId: businessCreateRequirement
+      tags: [business]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRequirement" }
+      responses:
+        "201":
+          description: Draft created (submitted when submit=true).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Requirement" }
+  /business/projects/{projectId}/requirements/{reqKey}:
+    patch:
+      operationId: businessEditDraft
+      tags: [business]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody: { $ref: "#/components/requestBodies/VersionedPatch" }
+      responses: { "200": { $ref: "#/components/responses/Versioned" } }
+  /business/projects/{projectId}/requirements/{reqKey}/submit:
+    post:
+      operationId: submitRequirement
+      tags: [business]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody: { $ref: "#/components/requestBodies/MaybeVersioned" }
+      responses: { "200": { $ref: "#/components/responses/RequirementOut" } }
+  /business/projects/{projectId}/requirements/{reqKey}/withdraw:
+    post:
+      operationId: withdrawRequirement
+      tags: [business]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody: { $ref: "#/components/requestBodies/MaybeVersioned" }
+      responses: { "200": { $ref: "#/components/responses/RequirementOut" } }
+  /business/projects/{projectId}/requirements/{reqKey}/validation:
+    post:
+      operationId: validateRequirement
+      tags: [business]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision: { type: string, enum: [approve, request_changes] }
+                note: { type: string }
+                expectedVersion: { type: integer }
+              required: [decision]
+      responses: { "200": { $ref: "#/components/responses/RequirementOut" } }
+  /business/projects/{projectId}/requirements/{reqKey}/confirm-verbal:
+    post:
+      operationId: confirmVerbal
+      tags: [business]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      responses:
+        "200":
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reqKey: { type: string }
+                  confirmed: { type: boolean }
+                required: [reqKey, confirmed]
+  /business/projects/{projectId}/requirements/{reqKey}/change-requests:
+    post:
+      operationId: businessChangeRequest
+      tags: [business]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reqKey" }
+      requestBody: { $ref: "#/components/requestBodies/ChangeRequest" }
+      responses: { "201": { $ref: "#/components/responses/ChangeRequested" } }
+  /business/projects/{projectId}/reports:
+    get:
+      operationId: businessReports
+      tags: [business]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      responses:
+        "200":
+          description: Published reports with my acknowledgement state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportList" }
+  /business/projects/{projectId}/reports/{reportId}/acknowledge:
+    post:
+      operationId: acknowledgeReport
+      tags: [business]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/reportId" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment: { type: string }
+      responses:
+        "200":
+          description: Acknowledged.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reportId: { type: string }
+                  acknowledged: { type: boolean }
+                required: [reportId, acknowledged]
+
+  /dev/tasks:
+    get:
+      operationId: myTasks
+      tags: [dev]
+      parameters:
+        - { name: projectId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Tasks assigned to me.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tasks:
+                    type: array
+                    items: { $ref: "#/components/schemas/Task" }
+                  cursor: { type: [string, "null"] }
+                required: [tasks]
+  /dev/projects/{projectId}/board:
+    get:
+      operationId: kanbanBoard
+      tags: [dev]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { name: epicId, in: query, schema: { type: string } }
+        - { name: assigneeId, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Board columns keyed by status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  columns:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items: { $ref: "#/components/schemas/BoardCard" }
+                required: [columns]
+  /dev/projects/{projectId}/tasks:
+    post:
+      operationId: createSubtask
+      tags: [dev]
+      parameters: [{ $ref: "#/components/parameters/projectId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parentKey: { type: string }
+                title: { type: string }
+                description: { type: string }
+                assigneeId: { type: string }
+                dueDate: { type: string }
+              required: [parentKey, title]
+      responses:
+        "201":
+          description: Subtask created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskRef" }
+  /dev/projects/{projectId}/tasks/{taskKey}:
+    get:
+      operationId: taskDetail
+      tags: [dev]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      responses:
+        "200":
+          description: Task with requirement, updates, blockers and timeline.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskDetail" }
+  /dev/projects/{projectId}/tasks/{taskKey}/transition:
+    post:
+      operationId: taskTransition
+      tags: [dev]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                toStatus: { type: string }
+                reason: { type: string }
+                expectedVersion: { type: integer }
+              required: [toStatus]
+      responses: { "200": { $ref: "#/components/responses/Transitioned" } }
+  /dev/projects/{projectId}/tasks/{taskKey}/updates:
+    post:
+      operationId: postTaskUpdate
+      tags: [dev]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text: { type: string }
+                percentComplete: { type: integer }
+                nextSteps: { type: string }
+                risks: { type: string }
+              required: [text]
+      responses:
+        "201":
+          description: Posted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  createdAt: { type: string }
+                required: [createdAt]
+  /dev/projects/{projectId}/tasks/{taskKey}/blockers:
+    post:
+      operationId: raiseBlocker
+      tags: [dev]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: { type: string }
+                severity: { type: string }
+                neededFrom: { type: string, enum: [PM, BUSINESS, EXTERNAL, DEV] }
+              required: [description, neededFrom]
+      responses:
+        "201":
+          description: Raised; the task is BLOCKED.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  blockerId: { type: string }
+                  taskKey: { type: string }
+                required: [blockerId, taskKey]
+  /dev/projects/{projectId}/tasks/{taskKey}/blockers/{blockerId}/resolve:
+    post:
+      operationId: resolveBlocker
+      tags: [dev]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+        - { name: blockerId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution: { type: string }
+      responses:
+        "200":
+          description: Resolved; the last one restores the previous status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  blockerId: { type: string }
+                  resolvedAt: { type: string }
+                required: [blockerId, resolvedAt]
+  /dev/projects/{projectId}/tasks/{taskKey}/links:
+    post:
+      operationId: addTaskLink
+      tags: [dev]
+      parameters:
+        - { $ref: "#/components/parameters/projectId" }
+        - { $ref: "#/components/parameters/taskKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [pr, branch, issue] }
+                url: { type: string }
+                name: { type: string }
+                title: { type: string }
+                openedAt: { type: string }
+              required: [kind]
+      responses:
+        "201":
+          description: Linked.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                required: [ok]
+
 components:
   securitySchemes:
     cognitoAuthorizer:
       type: apiKey
       in: header
       name: Authorization
-      description: >
-        Cognito ID token. The REST API Cognito authorizer expects the raw
-        token without a Bearer prefix (confirm in Phase 1; keep the SDK in
-        sync).
+      description: Raw Cognito ID token (no Bearer prefix).
+  parameters:
+    projectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string }
+    reqKey:
+      name: reqKey
+      in: path
+      required: true
+      schema: { type: string }
+    taskKey:
+      name: taskKey
+      in: path
+      required: true
+      schema: { type: string }
+    reportId:
+      name: reportId
+      in: path
+      required: true
+      schema: { type: string }
+  requestBodies:
+    VersionedPatch:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              expectedVersion: { type: integer }
+            required: [expectedVersion]
+            additionalProperties: true
+    MaybeVersioned:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              expectedVersion: { type: integer }
+    ChangeRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              description: { type: string }
+              reason: { type: string }
+            required: [description, reason]
+  responses:
+    Versioned:
+      description: Updated; the new version to send on the next write.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version: { type: integer }
+            required: [version]
+            additionalProperties: true
+    Transitioned:
+      description: Status changed.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              taskKey: { type: string }
+              status: { type: string }
+              warnings:
+                type: array
+                items: { type: string }
+            required: [taskKey, status]
+    RequirementOut:
+      description: The requirement after the transition.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Requirement" }
+    ChangeRequested:
+      description: Change request filed; the requirement returns to review.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              crId: { type: string }
+              reqKey: { type: string }
+            required: [crId, reqKey]
   schemas:
     Problem:
       type: object
-      description: RFC 7807 problem details (application/problem+json).
       properties:
-        type:
-          type: string
-          default: "about:blank"
-        title:
-          type: string
-        status:
-          type: integer
-        detail:
-          type: string
-        instance:
-          type: string
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        allowedTransitions:
+          type: array
+          items: { type: string }
       required: [title, status]
+    ProjectRef:
+      type: object
+      properties:
+        projectId: { type: string }
+        name: { type: string }
+        key: { type: string }
+        projectRole: { type: string }
+        version: { type: integer }
+      required: [projectId, name]
+      additionalProperties: true
     Me:
       type: object
       properties:
-        userId:
-          type: string
-        email:
-          type: string
-          format: email
+        userId: { type: string }
+        email: { type: string }
         groups:
           type: array
-          items:
-            type: string
-            enum: [PM, DEVELOPER, BUSINESS]
+          items: { type: string, enum: [PM, DEVELOPER, BUSINESS] }
         projects:
+          type: array
+          items: { $ref: "#/components/schemas/ProjectRef" }
+      required: [userId, email, groups, projects]
+    EpicRollup:
+      type: object
+      properties:
+        epicId: { type: string }
+        title: { type: string }
+        targetDate: { type: [string, "null"] }
+        counts:
+          type: object
+          additionalProperties: { type: integer }
+        percentDone: { type: integer }
+        nextDueDate: { type: [string, "null"] }
+        health: { type: string, enum: [RED, AMBER, GREEN] }
+      required: [epicId, title, counts, percentDone, health]
+    ProjectOverview:
+      type: object
+      properties:
+        project: { $ref: "#/components/schemas/ProjectRef" }
+        rag: { type: string }
+        epics:
+          type: array
+          items: { $ref: "#/components/schemas/EpicRollup" }
+        members:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [project, rag, epics, members]
+    BusinessStatus:
+      type: object
+      properties:
+        epics:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        recentDeadlineChanges:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [epics, recentDeadlineChanges]
+    Activity:
+      type: object
+      properties:
+        type: { type: string }
+        summary: { type: string }
+        createdAt: { type: string }
+        reason: { type: [string, "null"] }
+        actor:
+          type: object
+          additionalProperties: true
+        entity:
+          type: object
+          additionalProperties: true
+      required: [type, summary, createdAt]
+      additionalProperties: true
+    PendingAction:
+      type: object
+      properties:
+        type: { type: string }
+        reqKey: { type: string }
+        reportId: { type: string }
+        title: { type: string }
+        periodStart: { type: string }
+      required: [type]
+      additionalProperties: true
+    CaptureSource:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - MEETING_NOTES
+            - EMAIL
+            - CHAT_EXCERPT
+            - BOARD_SNAPSHOT
+            - DOCUMENT_NOTE
+            - VERBAL_VALIDATION
+        title: { type: string }
+        occurredAt: { type: string }
+        content: { type: string }
+        participants:
+          type: array
+          items: { type: string }
+        decisions:
+          type: array
+          items: { type: string }
+        actionItems:
+          type: array
+          items: { type: string }
+        fields:
+          type: object
+          additionalProperties: true
+        supersedes: { type: string }
+      required: [type, title, content]
+    SourceRef:
+      type: object
+      properties:
+        sourceId: { type: string }
+        type: { type: string }
+        title: { type: string }
+        occurredAt: { type: string }
+        capturedBy: { type: string }
+        supersedes: { type: [string, "null"] }
+      required: [sourceId, type, title]
+    Source:
+      allOf:
+        - { $ref: "#/components/schemas/SourceRef" }
+        - type: object
+          properties:
+            content: { type: string }
+            participants:
+              type: array
+              items: { type: string }
+            decisions:
+              type: array
+              items: { type: string }
+            actionItems:
+              type: array
+              items: { type: string }
+          additionalProperties: true
+    CreateRequirement:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        proposedPriority: { type: [string, "null"] }
+        sourceIds:
+          type: array
+          items: { type: string }
+        businessOwnerId: { type: string }
+        submit: { type: boolean }
+      required: [title, description, sourceIds]
+    Requirement:
+      type: object
+      properties:
+        reqKey: { type: string }
+        title: { type: string }
+        description: { type: string }
+        acceptanceCriteria:
+          type: array
+          items: { type: string }
+        priority: { type: [string, "null"] }
+        proposedPriority: { type: [string, "null"] }
+        status: { type: string }
+        epicId: { type: [string, "null"] }
+        authorId: { type: string }
+        businessOwnerId: { type: [string, "null"] }
+        sourceIds:
+          type: array
+          items: { type: string }
+        approvedVersion: { type: integer }
+        validationMethod: { type: [string, "null"] }
+        changePending: { type: boolean }
+        version: { type: integer }
+        updatedAt: { type: string }
+      required: [reqKey, title, status]
+      additionalProperties: true
+    RequirementList:
+      type: object
+      properties:
+        requirements:
+          type: array
+          items: { $ref: "#/components/schemas/Requirement" }
+      required: [requirements]
+    Tracker:
+      type: object
+      properties:
+        requirements:
           type: array
           items:
             type: object
             properties:
-              projectId:
-                type: string
-              name:
-                type: string
-              projectRole:
-                type: string
-            required: [projectId, name, projectRole]
-      required: [userId, email, groups, projects]
-  responses:
-    Unauthorized:
-      description: Not authenticated.
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Problem"
+              reqKey: { type: string }
+              title: { type: string }
+              status: { type: string }
+              waitingOn: { type: string }
+              changePending: { type: boolean }
+              approvedVersion: { type: integer }
+              mine: { type: boolean }
+              version: { type: integer }
+              updatedAt: { type: string }
+            required: [reqKey, title, status, waitingOn]
+      required: [requirements]
+    CreateTask:
+      type: object
+      properties:
+        type: { type: string, enum: [FEATURE, SUBTASK, BUG, CHORE] }
+        title: { type: string }
+        description: { type: string }
+        parentKey: { type: string }
+        epicId: { type: string }
+        requirementKeys:
+          type: array
+          items: { type: string }
+        assigneeId: { type: string }
+        priority: { type: string }
+        estimate: { type: string }
+        dueDate: { type: string }
+      required: [type, title]
+    TaskRef:
+      type: object
+      properties:
+        taskKey: { type: string }
+        status: { type: string }
+        version: { type: integer }
+      required: [taskKey, status, version]
+    Task:
+      type: object
+      properties:
+        taskKey: { type: string }
+        projectId: { type: string }
+        type: { type: string }
+        title: { type: string }
+        status: { type: string }
+        assigneeId: { type: [string, "null"] }
+        dueDate: { type: [string, "null"] }
+        epicId: { type: [string, "null"] }
+        parentKey: { type: [string, "null"] }
+        requirementKeys:
+          type: array
+          items: { type: string }
+      required: [taskKey, title, status]
+      additionalProperties: true
+    BoardCard:
+      type: object
+      properties:
+        taskKey: { type: string }
+        type: { type: string }
+        title: { type: string }
+        assigneeId: { type: [string, "null"] }
+        dueDate: { type: [string, "null"] }
+        flags:
+          type: array
+          items: { type: string }
+        scopeChangePending: { type: boolean }
+        version: { type: integer }
+      required: [taskKey, title]
+      additionalProperties: true
+    TaskDetail:
+      type: object
+      properties:
+        task: { $ref: "#/components/schemas/Task" }
+        requirements:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        updates:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        blockers:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        timeline:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [task, requirements, updates, blockers, timeline]
+    PortfolioProject:
+      allOf:
+        - { $ref: "#/components/schemas/ProjectRef" }
+        - type: object
+          properties:
+            rag: { type: string }
+            taskCounts:
+              type: object
+              additionalProperties: { type: integer }
+            openFlags: { type: integer }
+            requirementCount: { type: integer }
+          additionalProperties: true
+    PersonDrilldown:
+      type: object
+      properties:
+        member:
+          type: object
+          additionalProperties: true
+        openTasks:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        recentActivity:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [member, openTasks, recentActivity]
+    Health:
+      type: object
+      properties:
+        rag: { type: string }
+        flags:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [rag, flags]
+    GovernanceQueue:
+      type: object
+      properties:
+        pendingValidations:
+          type: array
+          items: { type: object, additionalProperties: true }
+        unconfirmedVerbalApprovals:
+          type: array
+          items: { type: object, additionalProperties: true }
+        openChangeRequests:
+          type: array
+          items: { type: object, additionalProperties: true }
+        recentDeadlineChanges:
+          type: array
+          items: { type: object, additionalProperties: true }
+        recentOverrides:
+          type: array
+          items: { type: object, additionalProperties: true }
+        tasksOnUnapprovedScope:
+          type: array
+          items: { type: object, additionalProperties: true }
+        unacknowledgedReports:
+          type: array
+          items: { type: object, additionalProperties: true }
+      required:
+        - pendingValidations
+        - unconfirmedVerbalApprovals
+        - openChangeRequests
+        - recentDeadlineChanges
+        - recentOverrides
+        - tasksOnUnapprovedScope
+        - unacknowledgedReports
+    Traceability:
+      type: object
+      properties:
+        requirements:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [requirements]
+    ReportContent:
+      type: object
+      properties:
+        shipped:
+          type: array
+          items: { type: object, additionalProperties: true }
+        inProgress:
+          type: array
+          items: { type: object, additionalProperties: true }
+        yetToShip:
+          type: array
+          items: { type: object, additionalProperties: true }
+        blocked:
+          type: array
+          items: { type: object, additionalProperties: true }
+        atRisk:
+          type: array
+          items: { type: object, additionalProperties: true }
+        deadlineChanges:
+          type: array
+          items: { type: object, additionalProperties: true }
+        requirementChanges:
+          type: array
+          items: { type: object, additionalProperties: true }
+        decisions:
+          type: array
+          items: { type: object, additionalProperties: true }
+        asks:
+          type: array
+          items: { type: object, additionalProperties: true }
+      additionalProperties: true
+    Report:
+      type: object
+      properties:
+        reportId: { type: string }
+        type: { type: string }
+        status: { type: string }
+        periodStart: { type: string }
+        periodEnd: { type: string }
+        content: { $ref: "#/components/schemas/ReportContent" }
+        publishedAt: { type: [string, "null"] }
+        acknowledgedByMe: { type: boolean }
+        version: { type: integer }
+      required: [reportId, status]
+      additionalProperties: true
+    ReportList:
+      type: object
+      properties:
+        reports:
+          type: array
+          items: { $ref: "#/components/schemas/Report" }
+      required: [reports]

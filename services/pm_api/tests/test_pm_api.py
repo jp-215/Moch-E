@@ -16,7 +16,7 @@ def test_me_returns_profile_groups_and_projects(seeded_project, invoke, make_eve
     assert body["email"] == "pm@example.com"
     assert body["groups"] == ["PM"]
     assert body["projects"] == [
-        {"projectId": "p1", "name": "Customer Portal v2", "projectRole": "PM"}
+        {"projectId": "p1", "name": "Customer Portal v2", "key": "CP2", "projectRole": "PM"}
     ]
 
 

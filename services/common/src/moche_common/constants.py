@@ -122,6 +122,7 @@ class ActivityType(StrEnum):
 
     # Projects
     PROJECT_CREATED = "project.created"
+    PROJECT_UPDATED = "project.updated"  # §9.2 PATCH project (extends the §8 list)
     MEMBER_INVITED = "member.invited"
     MEMBER_REMOVED = "member.removed"
     EPIC_CREATED = "epic.created"
