@@ -49,11 +49,11 @@ the app). Re-run a build:
 aws amplify start-job --app-id d1s8mwrg6xwasw --branch-name main --job-type RELEASE
 ```
 
-**Secondary — Railway (container):** `web/Dockerfile` is a multi-stage
+**Container packaging (optional):** `web/Dockerfile` is a multi-stage
 Node-build → nginx image whose entrypoint writes `/config.js` from env vars
 (`API_BASE_URL`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `MESH_ENABLED`,
-`MESH_URL`). Deploy with `railway up` from the repo root (set
-`RAILWAY_DOCKERFILE_PATH=frontend/web/Dockerfile`).
+`MESH_URL`) — usable on any container host if ever needed. Amplify Hosting
+is the deployment path.
 
 Any new hosting origin must be added to the API's CORS allow-list:
 `cloud/stacks/config.py` → `EnvConfig.web_origin(s)`, then redeploy the api
